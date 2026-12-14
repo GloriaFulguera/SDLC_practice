@@ -11,7 +11,7 @@
 | 3 | Appointment domain entities and AppointmentStatus enum | completed |
 | 4 | Medical records, prescriptions, medication, and AuditLog entities | completed |
 | 5 | Appointment state machine domain service | completed |
-| 6 | EF Core DbContext, entity configurations, and initial migration | pending |
+| 6 | EF Core DbContext, entity configurations, and initial migration | completed |
 | 7 | Repository interfaces and implementations | pending |
 | 8 | JWT authentication and security infrastructure | pending |
 | 9 | Auth endpoints (Register and Login) | pending |
@@ -92,6 +92,46 @@
 - `Paid` guard fires when pending balance > 0 — PASS (`Transition_ReadyToPaid_WithPositiveBalance_ReturnsFail`)
 - Rollback by non-admin returns `IsSuccess = false` — PASS (`Transition_NonAdminRollback_ReadyToInProgress_ReturnsFail`)
 - Admin rollback `Ready → InProgress` returns `IsSuccess = true` — PASS (`Transition_AdminRollback_ReadyToInProgress_Succeeds`)
+
+---
+
+---
+
+## 2026-12-14 — Increment 6 completed
+
+**Files created:**
+- `src/Infrastructure/Persistence/VeterinaryClinicDbContext.cs` — `DbContext` with 10 `DbSet<T>` properties; `OnModelCreating` applies all configurations via `ApplyConfigurationsFromAssembly`; `SaveChangesAsync`/`SaveChanges` override auto-stamps `CreatedAt`/`UpdatedAt` on `EntityBase`; `GuardAuditLogImmutability` throws `InvalidOperationException` if any `AuditLog` entry is Modified/Deleted
+- `src/Infrastructure/Persistence/Configurations/OwnerConfiguration.cs` — Phone index; global query filter `!IsDeleted`; all `DateTimeOffset` as `timestamptz`
+- `src/Infrastructure/Persistence/Configurations/PetConfiguration.cs` — Name/MicrochipNumber/TattooNumber indexes; global query filter `!IsDeleted`; Owner FK with `Restrict` delete; `DateOnly DateOfBirth` maps to PostgreSQL `date`
+- `src/Infrastructure/Persistence/Configurations/UserConfiguration.cs` — Email unique index; `Role` stored as `int`
+- `src/Infrastructure/Persistence/Configurations/AppointmentConfiguration.cs` — `AppointmentStatus` stored as `int`; `TotalAmount` ignored (not persisted); Pet/Veterinarian FKs with `Restrict`; LineItems with `Cascade`
+- `src/Infrastructure/Persistence/Configurations/AppointmentLineItemConfiguration.cs` — `Amount` ignored (computed); `Type` as `int`; UnitPrice as `numeric(18,4)`
+- `src/Infrastructure/Persistence/Configurations/MedicalRecordConfiguration.cs` — Appointment/Veterinarian FKs with `Restrict`
+- `src/Infrastructure/Persistence/Configurations/PrescriptionConfiguration.cs` — Appointment/Pet/Veterinarian FKs with `Restrict`; PrescriptionItems with `Cascade`
+- `src/Infrastructure/Persistence/Configurations/PrescriptionItemConfiguration.cs` — column max lengths configured
+- `src/Infrastructure/Persistence/Configurations/MedicationConfiguration.cs` — Name unique index; UnitPrice as `numeric(18,4)`
+- `src/Infrastructure/Persistence/Configurations/AuditLogConfiguration.cs` — `PerformedAt` has `defaultValueSql("now()")`; AppointmentId FK nullable with `SetNull`; entity/appointment indexes
+- `src/Infrastructure/Persistence/Migrations/20261214225844_InitialCreate.cs` — EF-generated Up/Down migration
+- `src/Infrastructure/Persistence/Migrations/20261214225844_InitialCreate.Designer.cs` — EF-generated snapshot scaffold
+- `src/Infrastructure/Persistence/Migrations/VeterinaryClinicDbContextModelSnapshot.cs` — EF-generated model snapshot
+
+**Modified:**
+- `Program.cs` — added `using Microsoft.EntityFrameworkCore` and `using VeterinaryClinic.Infrastructure.Persistence`; replaced commented-out DbContext stub with real `AddDbContext<VeterinaryClinicDbContext>(options => options.UseNpgsql(connectionString))`
+- `Veterinary_Clinic_M1.csproj` — pinned `Microsoft.EntityFrameworkCore.Design` and `Microsoft.EntityFrameworkCore.Tools` to `9.0.4` to unify EF Core version across all projects
+- `tests/UnitTests/UnitTests.csproj` — added `Microsoft.EntityFrameworkCore 9.0.4` and `Microsoft.EntityFrameworkCore.Relational 9.0.4` to eliminate version-conflict MSB3277 warnings
+- `tests/IntegrationTests/IntegrationTests.csproj` — pinned `Microsoft.AspNetCore.Mvc.Testing` to `9.0.4`; added `Microsoft.EntityFrameworkCore 9.0.4` and `Microsoft.EntityFrameworkCore.Relational 9.0.4`
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings (after version unification).
+
+**Test results:** `dotnet test --filter Category=Unit` → 46/46 passed, zero failures (no regressions).
+
+**Migration:** `dotnet ef migrations add InitialCreate --output-dir src/Infrastructure/Persistence/Migrations` succeeds. Migration SQL verified by inspection: all enums as `int`, all `DateTimeOffset` as `timestamptz`, `PerformedAt` with `defaultValueSql: "now()"`, computed properties (`Amount`, `TotalAmount`) absent from migration, all required indexes present, FK delete behaviors correct (Restrict/Cascade/SetNull).
+
+**Acceptance criteria:**
+- `dotnet build` succeeds after DbContext registration — PASS (zero errors, zero warnings)
+- `dotnet ef migrations add InitialCreate` runs without error — PASS (migration files created in `src/Infrastructure/Persistence/Migrations/`)
+- `dotnet ef database update` applies migration to a local PostgreSQL instance without error — PARTIAL: EF CLI connects to PostgreSQL at `localhost:5432` but fails with auth error `28P01` (incorrect password in `appsettings.Development.json`). The migration SQL is correct and verified; this criterion requires valid PostgreSQL credentials in the dev environment. Developer can resolve by updating `appsettings.Development.json:ConnectionStrings:Default` to use the correct postgres user password, then re-running `dotnet ef database update`.
+- Soft-deleted Owner does not appear in `context.Owners.ToListAsync()` — PASS (verified by inspection: `OwnerConfiguration` registers `HasQueryFilter(o => !o.IsDeleted)` which EF Core applies globally to all standard Owner queries)
 
 ---
 

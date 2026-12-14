@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using VeterinaryClinic.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -65,8 +67,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-// ── Persistence (DbContext registered in Increment 6) ─────────────────────
-// builder.Services.AddDbContext<VeterinaryClinicDbContext>(...);
+// ── Persistence ───────────────────────────────────────────────────────────
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
+
+builder.Services.AddDbContext<VeterinaryClinicDbContext>(options =>
+    options.UseNpgsql(connectionString));
 
 // ── Application services (registered in later increments) ─────────────────
 // builder.Services.AddScoped<IOwnerService, OwnerService>();

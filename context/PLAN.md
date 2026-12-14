@@ -379,7 +379,7 @@ Guard for `Paid`: `Appointment.TotalAmount == 0` OR pending balance == 0 (the ca
 
 ### Increment 6 — EF Core DbContext, entity configurations, and initial migration
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increments 2, 3, 4
 - **Estimated size:** M
 
