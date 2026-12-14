@@ -511,7 +511,7 @@ Task DeleteAsync(Guid id, CancellationToken ct = default)  // soft-delete for IS
 
 ### Increment 8 — JWT authentication and security infrastructure
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 2 (domain entities; `ITokenService.GenerateToken(User)` needs only the `User` type — `IUserRepository` is first needed in Increment 9)
 - **Estimated size:** M
 

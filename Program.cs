@@ -4,10 +4,12 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using VeterinaryClinic.Application.Appointments;
 using VeterinaryClinic.Application.Audit;
+using VeterinaryClinic.Application.Auth;
 using VeterinaryClinic.Application.Inventory;
 using VeterinaryClinic.Application.Owners;
 using VeterinaryClinic.Application.Pets;
 using VeterinaryClinic.Application.Users;
+using VeterinaryClinic.Infrastructure.Auth;
 using VeterinaryClinic.Infrastructure.Persistence;
 using VeterinaryClinic.Infrastructure.Persistence.Repositories;
 
@@ -53,6 +55,10 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+// ── JWT Settings binding ──────────────────────────────────────────────────
+// Bind strongly-typed settings first so they are available for middleware config.
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
+
 // ── Authentication & Authorization ────────────────────────────────────────
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("JWT Key is not configured. Set 'Jwt:Key' in appsettings.");
@@ -73,6 +79,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+
+// ── Auth services ─────────────────────────────────────────────────────────
+builder.Services.AddScoped<ITokenService, JwtTokenService>();
+builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 
 // ── Persistence ───────────────────────────────────────────────────────────
 var connectionString = builder.Configuration.GetConnectionString("Default")

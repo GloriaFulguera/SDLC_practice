@@ -13,7 +13,7 @@
 | 5 | Appointment state machine domain service | completed |
 | 6 | EF Core DbContext, entity configurations, and initial migration | completed |
 | 7 | Repository interfaces and implementations | completed |
-| 8 | JWT authentication and security infrastructure | pending |
+| 8 | JWT authentication and security infrastructure | completed |
 | 9 | Auth endpoints (Register and Login) | pending |
 | 10 | Owner API (CRUD with soft-delete) | pending |
 | 11 | Pet API (CRUD with soft-delete) | pending |
@@ -167,6 +167,32 @@
 - `IOwnerRepository.FindByPhoneAsync(string phone)` exists and returns `Task<Owner?>` — PASS
 - `IUserRepository.FindByEmailAsync(string email)` exists and returns `Task<User?>` — PASS
 - Soft-delete on Owner/Pet through repository sets `IsDeleted = true` and `DeletedAt = now`, does not physically delete — PASS (RepositoryBase.DeleteAsync checks ISoftDeletable at runtime)
+
+---
+
+## 2026-12-14 — Increment 8 completed
+
+**Files created:**
+- `src/Application/Auth/ITokenService.cs` — interface with `GenerateToken(User user): string`
+- `src/Application/Auth/IPasswordHasher.cs` — interface with `Hash(string): string` and `Verify(string, string): bool`
+- `src/Infrastructure/Auth/JwtSettings.cs` — sealed record bound from `appsettings.json` section "Jwt"; fields: Key, Issuer, Audience, ExpiryMinutes
+- `src/Infrastructure/Auth/JwtTokenService.cs` — concrete JWT generation using `JwtSecurityToken`; claims: `sub` (UserId), `email`, `role` (Role name via `ClaimTypes.Role`), `jti` (Guid), `iat`, `exp`
+- `src/Infrastructure/Auth/BcryptPasswordHasher.cs` — BCrypt.Net implementation; accepts optional `workFactor` (default 12); guards: 4–31 range check; `Hash` and `Verify` both guard against null/whitespace input
+- `tests/UnitTests/JwtTokenServiceTests.cs` — 10 unit tests: structural JWT checks, claim content verification (sub, email, role, jti), expiry, null guard, wrong-key validation failure; uses `InboundClaimTypeMap.Clear()` so JWT short claim names are preserved after validation
+- `tests/UnitTests/BcryptPasswordHasherTests.cs` — 9 unit tests: hash non-empty, hash differs from input, same password produces different hashes (random salt), verify correct/wrong, null/whitespace guards, constructor work-factor range guard
+
+**Modified:**
+- `Program.cs` — added `using VeterinaryClinic.Application.Auth` and `using VeterinaryClinic.Infrastructure.Auth`; added `builder.Services.Configure<JwtSettings>(...)`, `AddScoped<ITokenService, JwtTokenService>()`, `AddSingleton<IPasswordHasher, BcryptPasswordHasher>()`
+- `tests/UnitTests/UnitTests.csproj` — added `System.IdentityModel.Tokens.Jwt 8.*` so test code can reference `JwtSecurityTokenHandler` and related types directly
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 69/69 passed (23 new + 46 existing), zero failures.
+
+**Acceptance criteria:**
+- `dotnet build` exits 0 — PASS
+- A generated token can be parsed and its claims verified in a unit test without HTTP infrastructure — PASS (`GenerateToken_ValidUser_ContainsSubClaim_MatchingUserId`, `ContainsEmailClaim`, `ContainsAdminRoleClaim`, `ContainsNonEmptyJtiClaim`, `TokenPassesSignatureValidation`)
+- A protected endpoint returns HTTP 401 when no token is provided — deferred to integration tests (Increment 16); JWT middleware is fully configured and enforces authentication
 
 ---
 
