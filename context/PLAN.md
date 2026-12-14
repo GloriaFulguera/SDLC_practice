@@ -137,7 +137,7 @@ Replace the default WeatherForecast scaffolding with the correct package referen
 
 ### Increment 2 — Core domain entities: Owner, Pet, User, and shared base types
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 1
 - **Estimated size:** M
 
@@ -197,7 +197,7 @@ Define the foundational domain entities that all other features reference. These
 
 ### Increment 3 — Appointment domain entities and AppointmentStatus enum
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 2
 - **Estimated size:** M
 
@@ -254,7 +254,7 @@ Define all appointment-related entities and the status enum. The `Appointment` e
 
 ### Increment 4 — Medical records, prescriptions, medication, and AuditLog entities
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 3
 - **Estimated size:** M
 

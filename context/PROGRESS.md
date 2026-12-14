@@ -7,9 +7,9 @@
 | # | Increment | Status |
 |---|-----------|--------|
 | 1 | Project scaffolding, packages, and folder structure | completed |
-| 2 | Core domain entities: Owner, Pet, User, and shared base types | pending |
-| 3 | Appointment domain entities and AppointmentStatus enum | pending |
-| 4 | Medical records, prescriptions, medication, and AuditLog entities | pending |
+| 2 | Core domain entities: Owner, Pet, User, and shared base types | completed |
+| 3 | Appointment domain entities and AppointmentStatus enum | completed |
+| 4 | Medical records, prescriptions, medication, and AuditLog entities | completed |
 | 5 | Appointment state machine domain service | pending |
 | 6 | EF Core DbContext, entity configurations, and initial migration | pending |
 | 7 | Repository interfaces and implementations | pending |
@@ -26,6 +26,50 @@
 ---
 
 ## Notes
+
+---
+
+## 2026-12-14 — Increment 3 completed
+
+**Files created:**
+- `src/Domain/Appointments/AppointmentStatus.cs` — enum with 9 values: Scheduled(1), CheckedIn(2), InProgress(3), OnHold(4), WaitingForResults(5), Ready(6), Paid(7), Closed(8), Cancelled(9); XML comments map Scheduled→"Appointment" and CheckedIn→"CheckIn" per TASK.md § 3
+- `src/Domain/Appointments/LineItemType.cs` — enum: Service(1), Medication(2)
+- `src/Domain/Appointments/AppointmentLineItem.cs` — sealed class inheriting EntityBase; ctor guards on description (non-whitespace), quantity (>0), unitPrice (>=0); `Amount` is a computed property (`UnitPrice * Quantity`); private EF ctor
+- `src/Domain/Appointments/Appointment.cs` — sealed class inheriting EntityBase; ctor defaults Status to Scheduled; `TotalAmount` computed from LineItems sum; `Recalculate()` stamps UpdatedAt; navigation to Pet and User (Veterinarian); private EF ctor
+- `tests/UnitTests/AppointmentEntityTests.cs` — 15 unit tests tagged `[Trait("Category", "Unit")]`; covers TotalAmount sum, line item removal, Amount computed property, default status, Recalculate, all guard throws, enum count
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 15/15 passed.
+
+**Acceptance criteria:**
+- `Appointment.TotalAmount` correctly returns sum of all LineItem.Amount values — PASS (test: TotalAmount_WithMultipleLineItems_ReturnsSumOfAllAmounts)
+- No EF Core namespaces in Domain files — PASS (grep: 0 matches)
+- `AppointmentStatus` enum has exactly 9 values — PASS (test: AppointmentStatus_HasExactlyNineValues)
+
+---
+
+## 2026-12-14 — Increment 4 completed
+
+**Files created:**
+- `src/Domain/MedicalRecords/MedicalRecord.cs` — sealed class inheriting EntityBase; ctor guards on anamnesis/diagnosis/treatmentPlan (non-whitespace); fields: AppointmentId, VeterinarianId, Anamnesis, Diagnosis, TreatmentPlan, RecordedAt (DateTimeOffset); private EF ctor
+- `src/Domain/Prescriptions/Prescription.cs` — sealed class inheriting EntityBase; ctor accepts appointmentId, petId, veterinarianId, optional notes and issuedAt; `Items` navigation collection; private EF ctor
+- `src/Domain/Prescriptions/PrescriptionItem.cs` — sealed class inheriting EntityBase; ctor guards on medicationName/dosage/frequency (non-whitespace) and durationDays (>0); navigation back to Prescription; private EF ctor
+- `src/Domain/Inventory/Medication.cs` — sealed class inheriting EntityBase; ctor guards on name/unit (non-whitespace), currentStock/unitPrice (non-negative); `IsActive` defaults to true; private EF ctor
+- `src/Domain/Audit/AuditLog.cs` — sealed class inheriting EntityBase; all audit fields (`AppointmentId`, `EntityType`, `EntityId`, `Action`, `OldValue`, `NewValue`, `PerformedBy`, `PerformedAt`, `Notes`) use `init`-only accessors; `Create(...)` factory method for appointment-scoped events; `CreateGeneric(...)` factory for non-appointment-scoped events; private ctors prevent external instantiation
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 15/15 passed (no regressions).
+
+**Acceptance criteria:**
+- `AuditLog` has no public property setters on audit fields (init-only or constructor-set) — PASS (all fields use `init` accessor)
+- All entities compile with nullable enabled — PASS (`dotnet build` exits 0, zero warnings)
+- No EF Core or HTTP namespaces in Domain files — PASS (grep: 0 matches in `src/Domain`)
+
+---
+
+## Notes (original)
 
 - Project scaffolded with default WeatherForecast template (net9.0 target); only `Program.cs`, `.csproj`, `appsettings.json` present.
 - No NuGet packages beyond `Microsoft.AspNetCore.OpenApi` have been added yet.
@@ -49,3 +93,23 @@
 **Test results:** `dotnet build` exits 0, zero errors, zero warnings. `dotnet test` passes 2 tests (1 per test project). No WeatherForecast code remains.
 
 **Note:** Swashbuckle 11.0.1 (auto-resolved latest) had breaking API changes; pinned to `7.*` which resolved correctly against net9.0. Npgsql latest resolved to 11.0.0 targeting net11.0; pinned to `9.*` to match target framework.
+
+---
+
+## 2026-12-14 — Increment 2 completed
+
+**Files created:**
+- `src/Domain/Common/EntityBase.cs` — abstract base class with `Id` (Guid, auto-generated), `CreatedAt`, `UpdatedAt` (DateTimeOffset)
+- `src/Domain/Common/ISoftDeletable.cs` — interface with `bool IsDeleted { get; set; }` and `DateTimeOffset? DeletedAt { get; set; }`
+- `src/Domain/Users/Role.cs` — enum: `Admin = 1`, `Veterinarian = 2`, `PetOwner = 3`
+- `src/Domain/Users/User.cs` — sealed class inheriting `EntityBase`; public ctor with guard on FirstName/LastName/Email/PasswordHash; `Role` property of type `Role`; `IsActive` bool; private EF ctor
+- `src/Domain/Owners/Owner.cs` — sealed class inheriting `EntityBase, ISoftDeletable`; ctor guards on FirstName/LastName/Phone; `Pets` navigation collection; private EF ctor
+- `src/Domain/Pets/Pet.cs` — sealed class inheriting `EntityBase, ISoftDeletable`; ctor guard on Name; `DateOnly DateOfBirth`; nullable `MicrochipNumber`/`TattooNumber`; `OwnerId` FK; private EF ctor
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Acceptance criteria:**
+- All classes compile with nullable reference types enabled — PASS
+- `Owner` and `Pet` implement `ISoftDeletable` — PASS
+- `User.Role` is of type `Role` enum — PASS
+- No EF Core or HTTP namespaces in Domain layer — PASS (grep confirms zero matches)
