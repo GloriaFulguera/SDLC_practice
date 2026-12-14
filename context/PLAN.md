@@ -73,7 +73,7 @@
 
 ### Increment 1 — Project scaffolding, packages, and folder structure
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** none
 - **Estimated size:** S
 
