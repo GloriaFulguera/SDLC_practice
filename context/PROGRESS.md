@@ -12,7 +12,7 @@
 | 4 | Medical records, prescriptions, medication, and AuditLog entities | completed |
 | 5 | Appointment state machine domain service | completed |
 | 6 | EF Core DbContext, entity configurations, and initial migration | completed |
-| 7 | Repository interfaces and implementations | pending |
+| 7 | Repository interfaces and implementations | completed |
 | 8 | JWT authentication and security infrastructure | pending |
 | 9 | Auth endpoints (Register and Login) | pending |
 | 10 | Owner API (CRUD with soft-delete) | pending |
@@ -132,6 +132,41 @@
 - `dotnet ef migrations add InitialCreate` runs without error — PASS (migration files created in `src/Infrastructure/Persistence/Migrations/`)
 - `dotnet ef database update` applies migration to a local PostgreSQL instance without error — PARTIAL: EF CLI connects to PostgreSQL at `localhost:5432` but fails with auth error `28P01` (incorrect password in `appsettings.Development.json`). The migration SQL is correct and verified; this criterion requires valid PostgreSQL credentials in the dev environment. Developer can resolve by updating `appsettings.Development.json:ConnectionStrings:Default` to use the correct postgres user password, then re-running `dotnet ef database update`.
 - Soft-deleted Owner does not appear in `context.Owners.ToListAsync()` — PASS (verified by inspection: `OwnerConfiguration` registers `HasQueryFilter(o => !o.IsDeleted)` which EF Core applies globally to all standard Owner queries)
+
+---
+
+---
+
+## 2026-12-14 — Increment 7 completed
+
+**Files created:**
+- `src/Application/Common/IRepository.cs` — generic CRUD interface with `GetByIdAsync`, `GetAllAsync`, `AddAsync`, `UpdateAsync`, `DeleteAsync`; XML doc explains soft-delete semantics for ISoftDeletable entities
+- `src/Application/Owners/IOwnerRepository.cs` — extends IRepository<Owner>; adds `FindByPhoneAsync(string phone): Task<Owner?>`
+- `src/Application/Pets/IPetRepository.cs` — extends IRepository<Pet>; adds `GetByOwnerIdAsync(Guid ownerId): Task<IReadOnlyList<Pet>>`
+- `src/Application/Users/IUserRepository.cs` — extends IRepository<User>; adds `FindByEmailAsync(string email): Task<User?>`
+- `src/Application/Appointments/IAppointmentRepository.cs` — extends IRepository<Appointment>; adds `GetWithLineItemsAsync(Guid id)` (eager-load) and `GetByPetIdAsync(Guid petId)`
+- `src/Application/Audit/IAuditLogRepository.cs` — standalone append-only interface; exposes `AddAsync`, `GetByAppointmentIdAsync`, `GetAllAsync`
+- `src/Application/Inventory/IMedicationRepository.cs` — extends IRepository<Medication>; adds `FindByNameAsync` and `GetAllActiveAsync`
+- `src/Infrastructure/Persistence/Repositories/RepositoryBase.cs` — abstract generic base; `DeleteAsync` checks ISoftDeletable at runtime and sets IsDeleted/DeletedAt instead of physical delete
+- `src/Infrastructure/Persistence/Repositories/OwnerRepository.cs` — EF implementation; `FindByPhoneAsync` uses `FirstOrDefaultAsync` (global query filter applied)
+- `src/Infrastructure/Persistence/Repositories/PetRepository.cs` — EF implementation; `GetByOwnerIdAsync` orders by pet name
+- `src/Infrastructure/Persistence/Repositories/UserRepository.cs` — EF implementation; `FindByEmailAsync` uses case-insensitive comparison
+- `src/Infrastructure/Persistence/Repositories/AppointmentRepository.cs` — EF implementation; `GetWithLineItemsAsync` uses `.Include(a => a.LineItems)`
+- `src/Infrastructure/Persistence/Repositories/AuditLogRepository.cs` — standalone EF implementation (no RepositoryBase); append-only; ordered queries
+- `src/Infrastructure/Persistence/Repositories/MedicationRepository.cs` — EF implementation; `GetAllActiveAsync` filters IsActive=true ordered by name
+
+**Modified:**
+- `Program.cs` — added 6 `AddScoped` repository registrations (IOwnerRepository→OwnerRepository, IPetRepository→PetRepository, IUserRepository→UserRepository, IAppointmentRepository→AppointmentRepository, IAuditLogRepository→AuditLogRepository, IMedicationRepository→MedicationRepository); added required using statements
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 46/46 passed, zero failures (no regressions).
+
+**Acceptance criteria:**
+- `dotnet build` exits 0 — PASS
+- `IOwnerRepository.FindByPhoneAsync(string phone)` exists and returns `Task<Owner?>` — PASS
+- `IUserRepository.FindByEmailAsync(string email)` exists and returns `Task<User?>` — PASS
+- Soft-delete on Owner/Pet through repository sets `IsDeleted = true` and `DeletedAt = now`, does not physically delete — PASS (RepositoryBase.DeleteAsync checks ISoftDeletable at runtime)
 
 ---
 

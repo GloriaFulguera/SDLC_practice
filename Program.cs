@@ -2,7 +2,14 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using VeterinaryClinic.Application.Appointments;
+using VeterinaryClinic.Application.Audit;
+using VeterinaryClinic.Application.Inventory;
+using VeterinaryClinic.Application.Owners;
+using VeterinaryClinic.Application.Pets;
+using VeterinaryClinic.Application.Users;
 using VeterinaryClinic.Infrastructure.Persistence;
+using VeterinaryClinic.Infrastructure.Persistence.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -73,6 +80,14 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 
 builder.Services.AddDbContext<VeterinaryClinicDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+// ── Repositories ──────────────────────────────────────────────────────────
+builder.Services.AddScoped<IOwnerRepository, OwnerRepository>();
+builder.Services.AddScoped<IPetRepository, PetRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<IMedicationRepository, MedicationRepository>();
 
 // ── Application services (registered in later increments) ─────────────────
 // builder.Services.AddScoped<IOwnerService, OwnerService>();

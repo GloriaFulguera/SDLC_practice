@@ -445,7 +445,7 @@ Configure Entity Framework Core with PostgreSQL, define all Fluent API configura
 
 ### Increment 7 — Repository interfaces and implementations
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 6
 - **Estimated size:** M
 
