@@ -312,7 +312,7 @@ Complete the domain model with the remaining entities: medical records (vet-ente
 
 ### Increment 5 — Appointment state machine domain service
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 3
 - **Estimated size:** M
 

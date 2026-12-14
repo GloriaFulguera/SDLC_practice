@@ -10,7 +10,7 @@
 | 2 | Core domain entities: Owner, Pet, User, and shared base types | completed |
 | 3 | Appointment domain entities and AppointmentStatus enum | completed |
 | 4 | Medical records, prescriptions, medication, and AuditLog entities | completed |
-| 5 | Appointment state machine domain service | pending |
+| 5 | Appointment state machine domain service | completed |
 | 6 | EF Core DbContext, entity configurations, and initial migration | pending |
 | 7 | Repository interfaces and implementations | pending |
 | 8 | JWT authentication and security infrastructure | pending |
@@ -66,6 +66,32 @@
 - `AuditLog` has no public property setters on audit fields (init-only or constructor-set) — PASS (all fields use `init` accessor)
 - All entities compile with nullable enabled — PASS (`dotnet build` exits 0, zero warnings)
 - No EF Core or HTTP namespaces in Domain files — PASS (grep: 0 matches in `src/Domain`)
+
+---
+
+---
+
+## 2026-12-14 — Increment 5 completed
+
+**Files created:**
+- `src/Domain/Appointments/TransitionResult.cs` — sealed record with `IsSuccess` (bool) and `ErrorMessage` (string?); factory methods `Ok()` and `Fail(string reason)`; private constructor enforces factory-only use
+- `src/Domain/Appointments/IAppointmentStateMachine.cs` — interface with single `Transition(Appointment, AppointmentStatus, bool isAdmin, decimal pendingBalance, string? cancellationReason): TransitionResult` method
+- `src/Domain/Appointments/AppointmentStateMachine.cs` — sealed class implementing the interface; uses two static HashSets for forward and rollback transitions; applies guards: terminal-state check, Admin-only rollback, Paid balance guard, Cancelled reason guard; mutates appointment on success (Status, CancellationReason, UpdatedAt)
+- `tests/UnitTests/AppointmentStateMachineTests.cs` — 31 unit tests tagged `[Trait("Category", "Unit")]`; covers all 9 explicit acceptance criteria plus invalid skip transitions, pause states, mutation side-effects, and null argument guard
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 46/46 passed (31 new + 15 existing), zero failures.
+
+**Acceptance criteria:**
+- `Closed → anything` returns `IsSuccess = false` — PASS (`Transition_FromClosed_ToAnyStatus_ReturnsFail`)
+- `Scheduled → Paid` (skipping steps) returns `IsSuccess = false` — PASS (`Transition_ScheduledToPaid_SkippingSteps_ReturnsFail`)
+- `InProgress → Cancelled` returns `IsSuccess = false` — PASS (`Transition_InProgressToCancelled_ReturnsFail`)
+- `OnHold → Cancelled` returns `IsSuccess = false` — PASS (`Transition_OnHoldToCancelled_ReturnsFail`)
+- `WaitingForResults → Cancelled` returns `IsSuccess = false` — PASS (`Transition_WaitingForResultsToCancelled_ReturnsFail`)
+- `Paid` guard fires when pending balance > 0 — PASS (`Transition_ReadyToPaid_WithPositiveBalance_ReturnsFail`)
+- Rollback by non-admin returns `IsSuccess = false` — PASS (`Transition_NonAdminRollback_ReadyToInProgress_ReturnsFail`)
+- Admin rollback `Ready → InProgress` returns `IsSuccess = true` — PASS (`Transition_AdminRollback_ReadyToInProgress_Succeeds`)
 
 ---
 
