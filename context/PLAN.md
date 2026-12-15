@@ -724,7 +724,7 @@ Expose full CRUD for `Pet`. Same soft-delete semantics as Owner: deleted pets di
 
 ### Increment 12 — Appointment CRUD API
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 11
 - **Estimated size:** M
 

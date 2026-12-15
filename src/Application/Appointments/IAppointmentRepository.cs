@@ -22,4 +22,20 @@ public interface IAppointmentRepository : IRepository<Appointment>
     /// <param name="petId">Pet identifier.</param>
     /// <param name="ct">Cancellation token.</param>
     Task<IReadOnlyList<Appointment>> GetByPetIdAsync(Guid petId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Returns all appointments with their <see cref="Appointment.LineItems"/> collection
+    /// eagerly loaded, ordered by scheduled date descending.
+    /// </summary>
+    /// <param name="ct">Cancellation token.</param>
+    Task<IReadOnlyList<Appointment>> GetAllWithLineItemsAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Returns all appointments for the specified pet with their
+    /// <see cref="Appointment.LineItems"/> collection eagerly loaded,
+    /// ordered by scheduled date descending.
+    /// </summary>
+    /// <param name="petId">Pet identifier.</param>
+    /// <param name="ct">Cancellation token.</param>
+    Task<IReadOnlyList<Appointment>> GetByPetIdWithLineItemsAsync(Guid petId, CancellationToken ct = default);
 }

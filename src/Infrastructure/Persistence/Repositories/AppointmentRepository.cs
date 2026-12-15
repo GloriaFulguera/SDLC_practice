@@ -27,4 +27,19 @@ public sealed class AppointmentRepository : RepositoryBase<Appointment>, IAppoin
             .Where(a => a.PetId == petId)
             .OrderByDescending(a => a.ScheduledAt)
             .ToListAsync(ct);
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<Appointment>> GetAllWithLineItemsAsync(CancellationToken ct = default)
+        => await Context.Appointments
+            .Include(a => a.LineItems)
+            .OrderByDescending(a => a.ScheduledAt)
+            .ToListAsync(ct);
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<Appointment>> GetByPetIdWithLineItemsAsync(Guid petId, CancellationToken ct = default)
+        => await Context.Appointments
+            .Include(a => a.LineItems)
+            .Where(a => a.PetId == petId)
+            .OrderByDescending(a => a.ScheduledAt)
+            .ToListAsync(ct);
 }

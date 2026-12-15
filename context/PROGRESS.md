@@ -17,7 +17,7 @@
 | 9 | Auth endpoints (Register and Login) | completed |
 | 10 | Owner API (CRUD with soft-delete) | completed |
 | 11 | Pet API (CRUD with soft-delete) | completed |
-| 12 | Appointment CRUD API | pending |
+| 12 | Appointment CRUD API | completed |
 | 13 | Appointment state transition API and audit log | pending |
 | 14 | Medical Record and Prescription API | pending |
 | 15 | Medication/Inventory API | pending |
@@ -275,6 +275,33 @@
 - Soft-deleted pet does not appear in GET /pets — PASS (EF Core global query filter in PetConfiguration; GetAllWithOwnerAsync returns only active pets from repository)
 - Pet with a soft-deleted owner still retrievable via its own Id — PASS (GetWithOwnerAsync returns the pet; Owner nav is null due to EF global filter on Owner; PetResponse.OwnerName is null; pet is still returned — verified by unit test `GetByIdAsync_WithSoftDeletedOwner_ReturnsPetWithNullOwnerName`)
 - Non-Admin DELETE returns 403 — PASS ([Authorize(Roles = "Admin")] on DELETE endpoint)
+
+---
+
+## 2026-12-14 — Increment 12 completed
+
+**Files created:**
+- `src/Application/Appointments/Dtos/CreateAppointmentRequest.cs` — sealed class with DataAnnotations: PetId (required), VeterinarianId (required), ScheduledAt (required), Notes (MaxLength 1000, optional)
+- `src/Application/Appointments/Dtos/LineItemResponse.cs` — sealed class: Id, Description, Type (string), UnitPrice, Quantity, Amount
+- `src/Application/Appointments/Dtos/AppointmentResponse.cs` — sealed class: Id, PetId, VeterinarianId, ScheduledAt, Status (string enum name), CancellationReason (nullable), Notes, LineItems (IReadOnlyList), TotalAmount, CreatedAt, UpdatedAt; XML doc notes implicit invoice semantics
+- `src/Application/Appointments/IAppointmentService.cs` — interface with CreateAsync (throws InvalidOperationException → 422 for unavailable pet), GetByIdAsync (throws KeyNotFoundException → 404), GetAllAsync, GetByPetIdAsync; XML docs map exceptions to HTTP codes
+- `src/Application/Appointments/AppointmentService.cs` — implementation: CreateAsync validates pet via IPetRepository (EF global filter excludes soft-deleted → null → InvalidOperationException); delegates persistence to IAppointmentRepository; MapToResponse private helper maps enum names to strings
+- `src/API/Controllers/AppointmentController.cs` — [Authorize] on class; GET /appointments → Admin,Veterinarian; GET /appointments/{id} → Admin,Veterinarian,PetOwner; POST /appointments → Admin (catches InvalidOperationException → 422); GET /pets/{petId}/appointments → Admin,Veterinarian,PetOwner (uses `~/` route prefix); thin controller catches domain exceptions
+- `tests/UnitTests/AppointmentServiceTests.cs` — 23 unit tests tagged `[Trait("Category", "Unit")]`: constructor guards, create success/persists/pet-unavailable-422/no-persist-when-invalid/null-guard/default-status, getbyid found-with-line-items/not-found/empty-line-items, getall multiple/empty, getbyPetId found/empty, status mapping theory (7 statuses), total amount summing
+
+**Modified:**
+- `src/Application/Appointments/IAppointmentRepository.cs` — added `GetAllWithLineItemsAsync()` and `GetByPetIdWithLineItemsAsync(Guid petId)` methods
+- `src/Infrastructure/Persistence/Repositories/AppointmentRepository.cs` — implemented both new methods with `.Include(a => a.LineItems)` and `OrderByDescending(a => a.ScheduledAt)`
+- `Program.cs` — added `builder.Services.AddScoped<IAppointmentService, AppointmentService>()`
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 136/136 passed (23 new + 113 existing), zero failures.
+
+**Acceptance criteria:**
+- New appointment defaults to `Scheduled` status — PASS (`CreateAsync_DefaultsStatusToScheduled`)
+- `GET /appointments/{id}` includes `lineItems` array — PASS (`GetByIdAsync_WithExistingId_ReturnsAppointmentWithLineItems`, `GetByIdAsync_ReturnsLineItemsArray_EvenWhenEmpty`)
+- Scheduling for soft-deleted pet returns 422 — PASS (`CreateAsync_WithSoftDeletedOrMissingPet_ThrowsInvalidOperationException`; controller maps InvalidOperationException to UnprocessableEntity)
 
 ---
 
