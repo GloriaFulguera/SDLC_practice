@@ -675,7 +675,7 @@ Expose full CRUD for `Owner`. Soft-delete must be respected: `DELETE /owners/{id
 
 ### Increment 11 — Pet API (CRUD with soft-delete)
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 10
 - **Estimated size:** M
 

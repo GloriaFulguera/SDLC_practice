@@ -20,4 +20,25 @@ public sealed class PetRepository : RepositoryBase<Pet>, IPetRepository
             .Where(p => p.OwnerId == ownerId)
             .OrderBy(p => p.Name)
             .ToListAsync(ct);
+
+    /// <inheritdoc/>
+    public async Task<Pet?> GetWithOwnerAsync(Guid id, CancellationToken ct = default)
+        => await Context.Pets
+            .Include(p => p.Owner)
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<Pet>> GetAllWithOwnerAsync(CancellationToken ct = default)
+        => await Context.Pets
+            .Include(p => p.Owner)
+            .OrderBy(p => p.Name)
+            .ToListAsync(ct);
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<Pet>> GetByOwnerIdWithOwnerAsync(Guid ownerId, CancellationToken ct = default)
+        => await Context.Pets
+            .Include(p => p.Owner)
+            .Where(p => p.OwnerId == ownerId)
+            .OrderBy(p => p.Name)
+            .ToListAsync(ct);
 }

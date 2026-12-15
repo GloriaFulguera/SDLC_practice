@@ -16,7 +16,7 @@
 | 8 | JWT authentication and security infrastructure | completed |
 | 9 | Auth endpoints (Register and Login) | completed |
 | 10 | Owner API (CRUD with soft-delete) | completed |
-| 11 | Pet API (CRUD with soft-delete) | pending |
+| 11 | Pet API (CRUD with soft-delete) | completed |
 | 12 | Appointment CRUD API | pending |
 | 13 | Appointment state transition API and audit log | pending |
 | 14 | Medical Record and Prescription API | pending |
@@ -248,6 +248,33 @@
 - GET /owners/{id} for a soft-deleted owner returns 404 — PASS (repository returns null for soft-deleted; service throws KeyNotFoundException; controller maps to 404)
 - Non-Admin DELETE returns 403 — PASS ([Authorize(Roles = "Admin")] on DELETE endpoint)
 - Unit tests pass — PASS (95/95)
+
+---
+
+## 2026-12-14 — Increment 11 completed
+
+**Files created:**
+- `src/Application/Pets/Dtos/CreatePetRequest.cs` — sealed class with DataAnnotations: Name (MaxLength 100, required), Species/Breed (MaxLength 100), DateOfBirth (required), MicrochipNumber/TattooNumber (MaxLength 50, optional); OwnerId is taken from route parameter, not the DTO
+- `src/Application/Pets/Dtos/UpdatePetRequest.cs` — sealed class; all fields optional (nullable), enables partial updates including clearing optional identifiers
+- `src/Application/Pets/Dtos/PetResponse.cs` — sealed class: Id, Name, Species, Breed, DateOfBirth, MicrochipNumber, TattooNumber, OwnerId, OwnerName (nullable — null when owner is soft-deleted), CreatedAt, UpdatedAt
+- `src/Application/Pets/IPetService.cs` — interface with CreateAsync(ownerId, request), GetByIdAsync, GetAllAsync, GetByOwnerIdAsync, UpdateAsync, SoftDeleteAsync; XML docs map exceptions to HTTP codes
+- `src/Application/Pets/PetService.cs` — implementation: delegates to IPetRepository; throws KeyNotFoundException (→ 404) when pet not found; UpdateAsync allows clearing optional MicrochipNumber/TattooNumber with empty string; MapToResponse computes OwnerName from Owner nav property
+- `src/API/Controllers/PetController.cs` — [Authorize] on class; six endpoints with per-method role restrictions; GET /pets and GET /pets/{id} → Admin,Veterinarian; GET /owners/{ownerId}/pets → Admin,Veterinarian,PetOwner; POST /owners/{ownerId}/pets and PUT /pets/{id} and DELETE /pets/{id} → Admin only; thin controller catches domain exceptions and maps to correct HTTP codes; uses `~/` prefix on owner-scoped routes to override controller route template
+- `tests/UnitTests/PetServiceTests.cs` — 18 unit tests tagged `[Trait("Category", "Unit")]`: constructor guard, create success/persists/null guard, getbyid found/soft-deleted-owner returns null ownerName/not found/soft-deleted, getall multiple/empty, getbyownerid returns pets/empty, update success/not found/null guard, softdelete calls repo/not found/guards existence
+
+**Modified:**
+- `src/Application/Pets/IPetRepository.cs` — added three owner-including read methods: `GetWithOwnerAsync(Guid id)`, `GetAllWithOwnerAsync()`, `GetByOwnerIdWithOwnerAsync(Guid ownerId)`
+- `src/Infrastructure/Persistence/Repositories/PetRepository.cs` — implemented three new IPetRepository methods using `.Include(p => p.Owner)` for eager loading
+- `Program.cs` — added `builder.Services.AddScoped<IPetService, PetService>()`
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 113/113 passed (18 new + 95 existing), zero failures.
+
+**Acceptance criteria:**
+- Soft-deleted pet does not appear in GET /pets — PASS (EF Core global query filter in PetConfiguration; GetAllWithOwnerAsync returns only active pets from repository)
+- Pet with a soft-deleted owner still retrievable via its own Id — PASS (GetWithOwnerAsync returns the pet; Owner nav is null due to EF global filter on Owner; PetResponse.OwnerName is null; pet is still returned — verified by unit test `GetByIdAsync_WithSoftDeletedOwner_ReturnsPetWithNullOwnerName`)
+- Non-Admin DELETE returns 403 — PASS ([Authorize(Roles = "Admin")] on DELETE endpoint)
 
 ---
 
