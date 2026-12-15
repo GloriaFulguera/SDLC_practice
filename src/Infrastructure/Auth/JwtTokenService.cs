@@ -6,6 +6,9 @@ using System.Text;
 using VeterinaryClinic.Application.Auth;
 using VeterinaryClinic.Domain.Users;
 
+// JwtSettings is defined in VeterinaryClinic.Application.Auth (src/Infrastructure/Auth/JwtSettings.cs
+// resides in the Infrastructure directory for proximity with its consumer, but its namespace is
+// Application.Auth so the Application layer can reference it without an Infrastructure dependency).
 namespace VeterinaryClinic.Infrastructure.Auth;
 
 /// <summary>

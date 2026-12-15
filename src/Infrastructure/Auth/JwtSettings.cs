@@ -1,4 +1,4 @@
-namespace VeterinaryClinic.Infrastructure.Auth;
+namespace VeterinaryClinic.Application.Auth;
 
 /// <summary>
 /// Strongly-typed configuration for JWT token generation, bound from appsettings.json

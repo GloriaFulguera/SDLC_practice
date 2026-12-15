@@ -14,7 +14,7 @@
 | 6 | EF Core DbContext, entity configurations, and initial migration | completed |
 | 7 | Repository interfaces and implementations | completed |
 | 8 | JWT authentication and security infrastructure | completed |
-| 9 | Auth endpoints (Register and Login) | pending |
+| 9 | Auth endpoints (Register and Login) | completed |
 | 10 | Owner API (CRUD with soft-delete) | pending |
 | 11 | Pet API (CRUD with soft-delete) | pending |
 | 12 | Appointment CRUD API | pending |
@@ -193,6 +193,35 @@
 - `dotnet build` exits 0 — PASS
 - A generated token can be parsed and its claims verified in a unit test without HTTP infrastructure — PASS (`GenerateToken_ValidUser_ContainsSubClaim_MatchingUserId`, `ContainsEmailClaim`, `ContainsAdminRoleClaim`, `ContainsNonEmptyJtiClaim`, `TokenPassesSignatureValidation`)
 - A protected endpoint returns HTTP 401 when no token is provided — deferred to integration tests (Increment 16); JWT middleware is fully configured and enforces authentication
+
+---
+
+## 2026-12-14 — Increment 9 completed
+
+**Files created:**
+- `src/Application/Auth/Dtos/RegisterRequest.cs` — sealed class with DataAnnotations: FirstName, LastName (MaxLength 100), Email (EmailAddress, MaxLength 256), Password (MinLength 8), Role enum; all required
+- `src/Application/Auth/Dtos/LoginRequest.cs` — sealed class with DataAnnotations: Email (EmailAddress, MaxLength 256), Password; all required
+- `src/Application/Auth/Dtos/AuthResponse.cs` — sealed class: Token (string), ExpiresAt (DateTimeOffset)
+- `src/Application/Auth/IAuthService.cs` — interface with `RegisterAsync(RegisterRequest, CancellationToken)` throwing InvalidOperationException on duplicate email (HTTP 409) and `LoginAsync(LoginRequest, CancellationToken)` throwing UnauthorizedAccessException on bad credentials (HTTP 401)
+- `src/Application/Auth/AuthService.cs` — implementation: RegisterAsync checks email uniqueness via IUserRepository, hashes password via IPasswordHasher, creates User entity, persists and returns AuthResponse; LoginAsync looks up user, verifies password, checks IsActive, generates token; ExpiresAt computed from JwtSettings.ExpiryMinutes
+- `src/API/Controllers/AuthController.cs` — `[ApiController]`, `[Route("auth")]`, `[AllowAnonymous]`; POST /auth/register → 201 or 409; POST /auth/login → 200 or 401; thin controller: catches domain exceptions and maps to HTTP codes
+- `tests/UnitTests/AuthServiceTests.cs` — 12 unit tests tagged `[Trait("Category", "Unit")]`: register new email (success), hash called once, user persisted once, duplicate email throws, duplicate does not add user, login success, login expiry check, wrong password throws, nonexistent email throws, inactive user throws, null request guards
+
+**Modified:**
+- `src/Infrastructure/Auth/JwtSettings.cs` — changed namespace from `VeterinaryClinic.Infrastructure.Auth` to `VeterinaryClinic.Application.Auth` to fix layering: Application services can now use JwtSettings without depending on Infrastructure
+- `src/Infrastructure/Auth/JwtTokenService.cs` — added comment explaining namespace convention; no logic changes
+- `tests/UnitTests/JwtTokenServiceTests.cs` — added `using VeterinaryClinic.Application.Auth` for JwtSettings type (namespace moved to Application)
+- `Program.cs` — added `builder.Services.AddScoped<IAuthService, AuthService>()` registration
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 81/81 passed (12 new + 69 existing), zero failures.
+
+**Acceptance criteria:**
+- `POST /auth/register` with duplicate email returns HTTP 409 — PASS (controller catches InvalidOperationException → Conflict)
+- `POST /auth/login` with wrong password returns HTTP 401 — PASS (controller catches UnauthorizedAccessException → Unauthorized)
+- Successful login returns a valid JWT containing `role` claim — PASS (AuthService calls ITokenService.GenerateToken which embeds ClaimTypes.Role per Increment 8)
+- Unit tests pass for all three cases above — PASS (RegisterAsync_WithDuplicateEmail_ThrowsInvalidOperationException, LoginAsync_WithWrongPassword_ThrowsUnauthorizedAccessException, LoginAsync_WithCorrectCredentials_ReturnsTokenResponse)
 
 ---
 

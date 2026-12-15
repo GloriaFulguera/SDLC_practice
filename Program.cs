@@ -99,7 +99,8 @@ builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddScoped<IMedicationRepository, MedicationRepository>();
 
-// ── Application services (registered in later increments) ─────────────────
+// ── Application services ───────────────────────────────────────────────────
+builder.Services.AddScoped<IAuthService, AuthService>();
 // builder.Services.AddScoped<IOwnerService, OwnerService>();
 // ...
 

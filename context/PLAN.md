@@ -566,7 +566,7 @@ The generated token must include: `sub` (UserId), `email`, `role` (Role name str
 
 ### Increment 9 — Auth endpoints (Register and Login)
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 8
 - **Estimated size:** S
 
