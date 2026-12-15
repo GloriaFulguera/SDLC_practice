@@ -616,7 +616,7 @@ Expose `POST /auth/register` and `POST /auth/login` endpoints. These are the ent
 
 ### Increment 10 — Owner API (CRUD with soft-delete)
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 9
 - **Estimated size:** M
 

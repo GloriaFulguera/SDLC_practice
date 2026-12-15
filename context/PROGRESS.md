@@ -15,7 +15,7 @@
 | 7 | Repository interfaces and implementations | completed |
 | 8 | JWT authentication and security infrastructure | completed |
 | 9 | Auth endpoints (Register and Login) | completed |
-| 10 | Owner API (CRUD with soft-delete) | pending |
+| 10 | Owner API (CRUD with soft-delete) | completed |
 | 11 | Pet API (CRUD with soft-delete) | pending |
 | 12 | Appointment CRUD API | pending |
 | 13 | Appointment state transition API and audit log | pending |
@@ -222,6 +222,32 @@
 - `POST /auth/login` with wrong password returns HTTP 401 — PASS (controller catches UnauthorizedAccessException → Unauthorized)
 - Successful login returns a valid JWT containing `role` claim — PASS (AuthService calls ITokenService.GenerateToken which embeds ClaimTypes.Role per Increment 8)
 - Unit tests pass for all three cases above — PASS (RegisterAsync_WithDuplicateEmail_ThrowsInvalidOperationException, LoginAsync_WithWrongPassword_ThrowsUnauthorizedAccessException, LoginAsync_WithCorrectCredentials_ReturnsTokenResponse)
+
+---
+
+## 2026-12-14 — Increment 10 completed
+
+**Files created:**
+- `src/Application/Owners/Dtos/CreateOwnerRequest.cs` — sealed class with DataAnnotations: FirstName, LastName (MaxLength 100), Phone (MaxLength 20, required), Email (EmailAddress), Address (MaxLength 500)
+- `src/Application/Owners/Dtos/UpdateOwnerRequest.cs` — sealed class; all fields optional (nullable strings), enables partial updates
+- `src/Application/Owners/Dtos/OwnerResponse.cs` — sealed class: Id, FirstName, LastName, Phone, Email, Address, CreatedAt, UpdatedAt
+- `src/Application/Owners/IOwnerService.cs` — interface with CreateAsync, GetByIdAsync, GetAllAsync, UpdateAsync, SoftDeleteAsync; XML docs map exceptions to HTTP codes
+- `src/Application/Owners/OwnerService.cs` — implementation: delegates to IOwnerRepository; throws KeyNotFoundException (→ 404) when owner not found; SoftDeleteAsync calls repository.DeleteAsync which invokes ISoftDeletable soft-delete logic in RepositoryBase; MapToResponse private helper
+- `src/API/Controllers/OwnerController.cs` — [Authorize] on class; GET /owners and GET /owners/{id} with per-method role restrictions; role Authorize attributes: GET list → Admin,Veterinarian; GET by id → Admin,Veterinarian,PetOwner; POST/PUT/DELETE → Admin only; thin controller catches domain exceptions and maps to correct HTTP codes
+- `tests/UnitTests/OwnerServiceTests.cs` — 14 unit tests tagged `[Trait("Category", "Unit")]`: create success, create persists, create null guard, getbyid found, getbyid not found, getbyid soft-deleted returns 404, getall multiple, getall empty, update success, update not found, update null guard, softdelete calls repo, softdelete not found, softdelete guards existence before delete
+
+**Modified:**
+- `Program.cs` — activated `builder.Services.AddScoped<IOwnerService, OwnerService>()` (replaced commented-out stub)
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 95/95 passed (14 new + 81 existing), zero failures.
+
+**Acceptance criteria:**
+- Soft-deleted owner does not appear in GET /owners — PASS (EF Core global query filter in OwnerConfiguration; GetAllAsync returns only active owners from repository)
+- GET /owners/{id} for a soft-deleted owner returns 404 — PASS (repository returns null for soft-deleted; service throws KeyNotFoundException; controller maps to 404)
+- Non-Admin DELETE returns 403 — PASS ([Authorize(Roles = "Admin")] on DELETE endpoint)
+- Unit tests pass — PASS (95/95)
 
 ---
 

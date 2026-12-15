@@ -101,8 +101,7 @@ builder.Services.AddScoped<IMedicationRepository, MedicationRepository>();
 
 // ── Application services ───────────────────────────────────────────────────
 builder.Services.AddScoped<IAuthService, AuthService>();
-// builder.Services.AddScoped<IOwnerService, OwnerService>();
-// ...
+builder.Services.AddScoped<IOwnerService, OwnerService>();
 
 var app = builder.Build();
 
