@@ -1,6 +1,7 @@
 using Moq;
 using VeterinaryClinic.Application.Appointments;
 using VeterinaryClinic.Application.Appointments.Dtos;
+using VeterinaryClinic.Application.Audit;
 using VeterinaryClinic.Application.Pets;
 using VeterinaryClinic.Domain.Appointments;
 using VeterinaryClinic.Domain.Pets;
@@ -51,11 +52,19 @@ public class AppointmentServiceTests
 
     private static AppointmentService CreateSut(
         Mock<IAppointmentRepository>? apptRepo = null,
-        Mock<IPetRepository>? petRepo = null)
+        Mock<IPetRepository>? petRepo = null,
+        Mock<IAppointmentStateMachine>? stateMachine = null,
+        Mock<IAuditLogService>? auditLogService = null)
     {
         apptRepo ??= new Mock<IAppointmentRepository>();
         petRepo ??= new Mock<IPetRepository>();
-        return new AppointmentService(apptRepo.Object, petRepo.Object);
+        stateMachine ??= new Mock<IAppointmentStateMachine>();
+        auditLogService ??= new Mock<IAuditLogService>();
+        return new AppointmentService(
+            apptRepo.Object,
+            petRepo.Object,
+            stateMachine.Object,
+            auditLogService.Object);
     }
 
     // ── Constructor guards ────────────────────────────────────────────────────
@@ -64,14 +73,22 @@ public class AppointmentServiceTests
     public void Constructor_NullAppointmentRepository_ThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(
-            () => new AppointmentService(null!, new Mock<IPetRepository>().Object));
+            () => new AppointmentService(
+                null!,
+                new Mock<IPetRepository>().Object,
+                new Mock<IAppointmentStateMachine>().Object,
+                new Mock<IAuditLogService>().Object));
     }
 
     [Fact]
     public void Constructor_NullPetRepository_ThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(
-            () => new AppointmentService(new Mock<IAppointmentRepository>().Object, null!));
+            () => new AppointmentService(
+                new Mock<IAppointmentRepository>().Object,
+                null!,
+                new Mock<IAppointmentStateMachine>().Object,
+                new Mock<IAuditLogService>().Object));
     }
 
     // ── CreateAsync ───────────────────────────────────────────────────────────

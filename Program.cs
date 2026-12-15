@@ -5,6 +5,7 @@ using System.Text;
 using VeterinaryClinic.Application.Appointments;
 using VeterinaryClinic.Application.Audit;
 using VeterinaryClinic.Application.Auth;
+using VeterinaryClinic.Domain.Appointments;
 using VeterinaryClinic.Application.Inventory;
 using VeterinaryClinic.Application.Owners;
 using VeterinaryClinic.Application.Pets;
@@ -99,10 +100,14 @@ builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddScoped<IMedicationRepository, MedicationRepository>();
 
+// ── Domain services ────────────────────────────────────────────────────────
+builder.Services.AddScoped<IAppointmentStateMachine, AppointmentStateMachine>();
+
 // ── Application services ───────────────────────────────────────────────────
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IOwnerService, OwnerService>();
 builder.Services.AddScoped<IPetService, PetService>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
 var app = builder.Build();

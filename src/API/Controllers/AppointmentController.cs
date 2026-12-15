@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using VeterinaryClinic.Application.Appointments;
 using VeterinaryClinic.Application.Appointments.Dtos;
 
 namespace VeterinaryClinic.API.Controllers;
 
 /// <summary>
-/// CRUD endpoints for appointments. State transition endpoints are added in Increment 13.
+/// Endpoints for appointment CRUD, state transitions, and line-item management.
 /// </summary>
 [ApiController]
 [Route("appointments")]
@@ -120,5 +121,185 @@ public sealed class AppointmentController : ControllerBase
     {
         var appointments = await _appointmentService.GetByPetIdAsync(petId, ct);
         return Ok(appointments);
+    }
+
+    // ── POST /appointments/{id}/transition ────────────────────────────────────
+
+    /// <summary>
+    /// Transitions the appointment to the specified status.
+    /// All transition guards are enforced by the state machine.
+    /// </summary>
+    /// <response code="200">Transition succeeded; returns updated appointment.</response>
+    /// <response code="400">Request body failed validation.</response>
+    /// <response code="401">No valid JWT provided.</response>
+    /// <response code="403">Caller does not have a permitted role.</response>
+    /// <response code="404">Appointment not found.</response>
+    /// <response code="422">Transition is not permitted (state machine guard failed).</response>
+    [HttpPost("{id:guid}/transition")]
+    [Authorize(Roles = "Admin,Veterinarian")]
+    [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Transition(
+        Guid id,
+        [FromBody] TransitionRequest request,
+        CancellationToken ct)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        var isAdmin = User.IsInRole("Admin");
+
+        try
+        {
+            var appointment = await _appointmentService.TransitionAsync(id, request, userId.Value, isAdmin, ct);
+            return Ok(appointment);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return UnprocessableEntity(new { error = ex.Message });
+        }
+    }
+
+    // ── POST /appointments/{id}/rollback ──────────────────────────────────────
+
+    /// <summary>
+    /// Rolls back the appointment one step on the main chain. Admin only.
+    /// </summary>
+    /// <response code="200">Rollback succeeded; returns updated appointment.</response>
+    /// <response code="401">No valid JWT provided.</response>
+    /// <response code="403">Caller does not have Admin role.</response>
+    /// <response code="404">Appointment not found.</response>
+    /// <response code="422">Rollback is not permitted from the current status.</response>
+    [HttpPost("{id:guid}/rollback")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Rollback(Guid id, CancellationToken ct)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        try
+        {
+            var appointment = await _appointmentService.RollbackAsync(id, userId.Value, isAdmin: true, ct);
+            return Ok(appointment);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return UnprocessableEntity(new { error = ex.Message });
+        }
+    }
+
+    // ── POST /appointments/{id}/line-items ────────────────────────────────────
+
+    /// <summary>
+    /// Adds a new line item (service or medication charge) to the appointment.
+    /// </summary>
+    /// <response code="201">Line item added; returns updated appointment.</response>
+    /// <response code="400">Request body failed validation.</response>
+    /// <response code="401">No valid JWT provided.</response>
+    /// <response code="403">Caller does not have a permitted role.</response>
+    /// <response code="404">Appointment not found.</response>
+    /// <response code="422">Appointment is in a terminal state (Closed or Cancelled).</response>
+    [HttpPost("{id:guid}/line-items")]
+    [Authorize(Roles = "Admin,Veterinarian")]
+    [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> AddLineItem(
+        Guid id,
+        [FromBody] AddLineItemRequest request,
+        CancellationToken ct)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        try
+        {
+            var appointment = await _appointmentService.AddLineItemAsync(id, request, userId.Value, ct);
+            return CreatedAtAction(nameof(GetById), new { id = appointment.Id }, appointment);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return UnprocessableEntity(new { error = ex.Message });
+        }
+    }
+
+    // ── DELETE /appointments/{id}/line-items/{itemId} ─────────────────────────
+
+    /// <summary>
+    /// Removes a line item from the appointment.
+    /// </summary>
+    /// <response code="204">Line item removed.</response>
+    /// <response code="401">No valid JWT provided.</response>
+    /// <response code="403">Caller does not have a permitted role.</response>
+    /// <response code="404">Appointment or line item not found.</response>
+    /// <response code="422">Appointment is in a terminal state (Closed or Cancelled).</response>
+    [HttpDelete("{id:guid}/line-items/{itemId:guid}")]
+    [Authorize(Roles = "Admin,Veterinarian")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> RemoveLineItem(
+        Guid id,
+        Guid itemId,
+        CancellationToken ct)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        try
+        {
+            await _appointmentService.DeleteLineItemAsync(id, itemId, userId.Value, ct);
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return UnprocessableEntity(new { error = ex.Message });
+        }
+    }
+
+    // ── Private helpers ───────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Extracts the current user's Id from the JWT <c>sub</c> claim.
+    /// Returns <see langword="null"/> if the claim is missing or cannot be parsed.
+    /// </summary>
+    private Guid? GetCurrentUserId()
+    {
+        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Guid.TryParse(claim, out var id) ? id : null;
     }
 }

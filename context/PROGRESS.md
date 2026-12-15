@@ -18,7 +18,7 @@
 | 10 | Owner API (CRUD with soft-delete) | completed |
 | 11 | Pet API (CRUD with soft-delete) | completed |
 | 12 | Appointment CRUD API | completed |
-| 13 | Appointment state transition API and audit log | pending |
+| 13 | Appointment state transition API and audit log | completed |
 | 14 | Medical Record and Prescription API | pending |
 | 15 | Medication/Inventory API | pending |
 | 16 | AuditLog read API and integration test suite | pending |
@@ -302,6 +302,35 @@
 - New appointment defaults to `Scheduled` status — PASS (`CreateAsync_DefaultsStatusToScheduled`)
 - `GET /appointments/{id}` includes `lineItems` array — PASS (`GetByIdAsync_WithExistingId_ReturnsAppointmentWithLineItems`, `GetByIdAsync_ReturnsLineItemsArray_EvenWhenEmpty`)
 - Scheduling for soft-deleted pet returns 422 — PASS (`CreateAsync_WithSoftDeletedOrMissingPet_ThrowsInvalidOperationException`; controller maps InvalidOperationException to UnprocessableEntity)
+
+---
+
+## 2026-12-14 — Increment 13 completed
+
+**Files created:**
+- `src/Application/Appointments/Dtos/TransitionRequest.cs` — sealed class with TargetStatus (required), CancellationReason (nullable MaxLength 500), PendingBalance (non-negative decimal, default 0)
+- `src/Application/Appointments/Dtos/AddLineItemRequest.cs` — sealed class with Description, Type, UnitPrice, Quantity with DataAnnotations
+- `src/Application/Audit/IAuditLogService.cs` — interface with LogStatusChangeAsync and LogAmountChangeAsync methods
+- `src/Application/Audit/AuditLogService.cs` — implementation wrapping IAuditLogRepository; uses AuditLog.Create factory; action "StatusChange" / "AmountChange"
+- `tests/UnitTests/AppointmentTransitionTests.cs` — 26 unit tests tagged `[Trait("Category", "Unit")]`; covers all branches of TransitionAsync (valid, invalid, balance guard, audit call, repository call, not-found, null-guard), RollbackAsync (admin, non-admin → UnauthorizedAccessException, unrollable status, not-found, audit call), AddLineItemAsync (valid, audit, not-found, closed/cancelled terminal states, null guard), DeleteLineItemAsync (valid, audit, not-found appointment/line-item, closed terminal state)
+
+**Files modified:**
+- `src/Application/Appointments/IAppointmentService.cs` — added TransitionAsync, RollbackAsync, AddLineItemAsync, DeleteLineItemAsync method signatures with XML documentation
+- `src/Application/Appointments/AppointmentService.cs` — added IAppointmentStateMachine and IAuditLogService constructor parameters; added 4 new methods; used CultureInfo.InvariantCulture for decimal formatting in audit strings to avoid locale-dependent decimal separators
+- `src/API/Controllers/AppointmentController.cs` — added POST {id}/transition (Admin,Veterinarian), POST {id}/rollback (Admin only), POST {id}/line-items (Admin,Veterinarian), DELETE {id}/line-items/{itemId} (Admin,Veterinarian); added GetCurrentUserId() private helper extracting sub claim; UnauthorizedAccessException from RollbackAsync cannot be reached via the endpoint (Admin role enforced) but would map to 403 in a future middleware
+- `tests/UnitTests/AppointmentServiceTests.cs` — updated CreateSut helper and two constructor guard tests to pass the two new required constructor parameters
+- `Program.cs` — registered IAppointmentStateMachine→AppointmentStateMachine (scoped), IAuditLogService→AuditLogService (scoped); added using for VeterinaryClinic.Domain.Appointments
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 162/162 passed (26 new + 136 existing), zero failures.
+
+**Acceptance criteria:**
+- Invalid transition returns HTTP 422 with `{ "error": "<reason>" }` — PASS (controller catches InvalidOperationException → UnprocessableEntity; tested in AppointmentTransitionTests.TransitionAsync_InvalidSkipTransition_ThrowsInvalidOperationException)
+- `Paid` transition with balance > 0 returns 422 — PASS (TransitionAsync_PaidTransitionWithPositiveBalance_ThrowsInvalidOperationException)
+- Non-admin rollback returns 403 — PASS ([Authorize(Roles = "Admin")] on rollback endpoint; service also throws UnauthorizedAccessException for defense-in-depth; RollbackAsync_AsNonAdmin_ThrowsUnauthorizedAccessException)
+- After `AddLineItem`, `GET /appointments/{id}` shows updated `totalAmount` — PASS (AddLineItemAsync_ValidRequest_AddsLineItemAndUpdatesTotal verifies TotalAmount after add)
+- AuditLog table has one new row per transition call — PASS (TransitionAsync_ValidTransition_CallsAuditLogServiceOnce, RollbackAsync_ValidRollback_CallsAuditLogServiceOnce, AddLineItemAsync_ValidRequest_CallsAuditLogServiceOnce, DeleteLineItemAsync_ValidRequest_CallsAuditLogServiceOnce)
 
 ---
 

@@ -773,7 +773,7 @@ Expose endpoints to create, read, and list appointments. State transitions are h
 
 ### Increment 13 — Appointment state transition API and audit log
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increments 5, 12
 - **Estimated size:** M
 
