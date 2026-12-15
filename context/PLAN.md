@@ -73,7 +73,7 @@
 
 ### Increment 1 — Project scaffolding, packages, and folder structure
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** none
 - **Estimated size:** S
 
@@ -137,7 +137,7 @@ Replace the default WeatherForecast scaffolding with the correct package referen
 
 ### Increment 2 — Core domain entities: Owner, Pet, User, and shared base types
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 1
 - **Estimated size:** M
 
@@ -197,7 +197,7 @@ Define the foundational domain entities that all other features reference. These
 
 ### Increment 3 — Appointment domain entities and AppointmentStatus enum
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 2
 - **Estimated size:** M
 
@@ -254,7 +254,7 @@ Define all appointment-related entities and the status enum. The `Appointment` e
 
 ### Increment 4 — Medical records, prescriptions, medication, and AuditLog entities
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 3
 - **Estimated size:** M
 
@@ -312,7 +312,7 @@ Complete the domain model with the remaining entities: medical records (vet-ente
 
 ### Increment 5 — Appointment state machine domain service
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 3
 - **Estimated size:** M
 
@@ -379,7 +379,7 @@ Guard for `Paid`: `Appointment.TotalAmount == 0` OR pending balance == 0 (the ca
 
 ### Increment 6 — EF Core DbContext, entity configurations, and initial migration
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increments 2, 3, 4
 - **Estimated size:** M
 
@@ -445,7 +445,7 @@ Configure Entity Framework Core with PostgreSQL, define all Fluent API configura
 
 ### Increment 7 — Repository interfaces and implementations
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 6
 - **Estimated size:** M
 
@@ -511,7 +511,7 @@ Task DeleteAsync(Guid id, CancellationToken ct = default)  // soft-delete for IS
 
 ### Increment 8 — JWT authentication and security infrastructure
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 2 (domain entities; `ITokenService.GenerateToken(User)` needs only the `User` type — `IUserRepository` is first needed in Increment 9)
 - **Estimated size:** M
 
@@ -566,7 +566,7 @@ The generated token must include: `sub` (UserId), `email`, `role` (Role name str
 
 ### Increment 9 — Auth endpoints (Register and Login)
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 8
 - **Estimated size:** S
 
@@ -616,7 +616,7 @@ Expose `POST /auth/register` and `POST /auth/login` endpoints. These are the ent
 
 ### Increment 10 — Owner API (CRUD with soft-delete)
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 9
 - **Estimated size:** M
 
@@ -675,7 +675,7 @@ Expose full CRUD for `Owner`. Soft-delete must be respected: `DELETE /owners/{id
 
 ### Increment 11 — Pet API (CRUD with soft-delete)
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 10
 - **Estimated size:** M
 
@@ -724,7 +724,7 @@ Expose full CRUD for `Pet`. Same soft-delete semantics as Owner: deleted pets di
 
 ### Increment 12 — Appointment CRUD API
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 11
 - **Estimated size:** M
 
@@ -773,7 +773,7 @@ Expose endpoints to create, read, and list appointments. State transitions are h
 
 ### Increment 13 — Appointment state transition API and audit log
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increments 5, 12
 - **Estimated size:** M
 
@@ -834,7 +834,7 @@ Action = "AmountChange", OldValue = old total string, NewValue = new total strin
 
 ### Increment 14 — Medical Record and Prescription API
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 13
 - **Estimated size:** M
 
@@ -885,7 +885,7 @@ Expose endpoints for veterinarians to record anamnesis/diagnoses and issue presc
 
 ### Increment 15 — Medication/Inventory API
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 7
 - **Estimated size:** S
 
@@ -928,7 +928,7 @@ Expose endpoints for managing the medication inventory. Admin manages stock; Vet
 
 ### Increment 16 — AuditLog read API and integration test suite
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increments 13, 14, 15
 - **Estimated size:** M
 

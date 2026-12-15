@@ -32,7 +32,7 @@
 
 ## Project Stack & Domain Rules
 
-- **Stack:** C# / .NET 8 Web API, PostgreSQL with Entity Framework Core, JWT authentication, and Role-Based Access Control (RBAC).
+- **Stack:** C# / .NET 9 Web API, PostgreSQL with Entity Framework Core, JWT authentication, and Role-Based Access Control (RBAC).
 - **State Machine:** Centralize appointment status transitions and guards in a dedicated domain service; never scatter status conditionals across controllers.
 - **Audit & Soft-Delete:** Log every appointment status change, admin rollback, and amount modification in `AuditLog`. Use soft-delete for `Owner` and `Pet` entities to preserve medical history.
 
