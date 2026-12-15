@@ -928,7 +928,7 @@ Expose endpoints for managing the medication inventory. Admin manages stock; Vet
 
 ### Increment 16 — AuditLog read API and integration test suite
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increments 13, 14, 15
 - **Estimated size:** M
 

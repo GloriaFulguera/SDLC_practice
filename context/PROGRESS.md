@@ -21,7 +21,7 @@
 | 13 | Appointment state transition API and audit log | completed |
 | 14 | Medical Record and Prescription API | completed |
 | 15 | Medication/Inventory API | completed |
-| 16 | AuditLog read API and integration test suite | pending |
+| 16 | AuditLog read API and integration test suite | completed |
 
 ---
 
@@ -393,6 +393,45 @@
 - Non-Admin `POST /medications` returns 403 — PASS (`[Authorize(Roles = "Admin")]` on POST endpoint)
 - Stock can be adjusted up and down — PASS (`AdjustStockAsync_WithPositiveAdjustment_IncreasesStock`, `AdjustStockAsync_WithNegativeAdjustment_DecreasesStock`)
 - Medication with `IsActive = false` does not appear in default `GET /medications` list — PASS (`GetAllAsync` calls `GetAllActiveAsync()` which filters `IsActive = true`; verified in `GetAllAsync_WithActiveMedications_ReturnsActiveOnly`)
+
+---
+
+---
+
+## 2026-12-14 — Increment 16 completed
+
+**Files created:**
+- `src/Application/Audit/Dtos/AuditLogResponse.cs` — read model for all AuditLog query endpoints; maps all entity fields including nullable `AppointmentId`, `OldValue`, `Notes`
+- `src/Application/Audit/IAuditLogQueryService.cs` — read-only query interface (CQS separation from `IAuditLogService`); exposes `GetAllAsync` and `GetByAppointmentIdAsync`
+- `src/Application/Audit/AuditLogQueryService.cs` — implementation delegating to `IAuditLogRepository`; uses `MapToResponse` private helper
+- `src/API/Controllers/AuditLogController.cs` — `[Authorize(Roles = "Admin")]` on the class; single `GET /audit-logs` endpoint with optional `?appointmentId={id}` filter query parameter
+- `tests/IntegrationTests/VeterinaryClinicWebApplicationFactory.cs` — custom `WebApplicationFactory<Program>` that (a) strips all EF Core and Npgsql services from the DI container (required by EF Core 9's two-provider detection check) and (b) re-registers `VeterinaryClinicDbContext` with an isolated InMemory database (unique name + `InMemoryDatabaseRoot` per factory instance) and (c) replaces `IPasswordHasher` with BCrypt work factor 4 for faster tests
+- `tests/IntegrationTests/IntegrationTestBase.cs` — base class with shared helpers: `RegisterAndGetTokenAsync`, `CreateAuthenticatedClient`, `GetUserIdFromToken` (JWT payload base64 decode, no library dependency), `CreateOwnerAsync`, `CreatePetAsync`, `CreateAppointmentAsync`, `TransitionAsync`
+- `tests/IntegrationTests/AuthFlowTests.cs` — 7 integration tests: register success/duplicate/token-shape, login success/wrong-password/nonexistent, protected-endpoint-without-token, protected-endpoint-with-token, role-claim extraction
+- `tests/IntegrationTests/AppointmentLifecycleTests.cs` — 8 integration tests: full Scheduled→Closed lifecycle, invalid skip 422, Paid-with-balance 422, cancel-from-InProgress 422, cancel-from-Scheduled success, admin rollback, line-item total + audit log, closed terminal state
+- `tests/IntegrationTests/SoftDeleteTests.cs` — 6 integration tests: owner excluded from list / 404 / appointment history preserved; pet excluded from list / 404 / appointment history preserved; scheduling for soft-deleted pet returns 422
+- `tests/IntegrationTests/RbacTests.cs` — 10 integration tests: audit-log 403 for Vet/PetOwner, 200 for Admin; create-owner 403 for Vet/PetOwner; delete-owner 403 for Vet/PetOwner; rollback 403 for Vet/PetOwner; create-medication 403 for Vet; GET /owners 200 for Vet / 403 for PetOwner
+
+**Files modified:**
+- `src/Application/Audit/IAuditLogQueryService.cs` — created (new file)
+- `Program.cs` — added `builder.Services.AddScoped<IAuditLogQueryService, AuditLogQueryService>()`
+- `tests/IntegrationTests/IntegrationTests.csproj` — added `Microsoft.EntityFrameworkCore.InMemory 9.0.4`
+
+**Key implementation notes:**
+- EF Core 9 introduced a strict "single provider" check in `DbContextServices.Initialize`; removing services by assembly name prefix (`Microsoft.EntityFrameworkCore.*`, `Npgsql.EntityFrameworkCore.*`) is required before re-registering with InMemory
+- JWT middleware captures the signing key by value at startup (from `builder.Configuration["Jwt:Key"]`); overriding this value via `ConfigureAppConfiguration` only affects `IOptions<JwtSettings>` (read lazily), creating a key mismatch. The fix: do NOT override JWT settings — both middleware and `JwtTokenService` read the same key from `appsettings.Development.json`
+- Each `VeterinaryClinicWebApplicationFactory` instance gets a unique GUID database name AND a fresh `InMemoryDatabaseRoot`, guaranteeing test-class isolation even when classes run in parallel
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test` → 240/240 passed (37 integration + 203 unit), zero failures.
+
+**Acceptance criteria:**
+- `GET /audit-logs` returns 403 for non-Admin — PASS (`RbacTests.GetAuditLogs_AsVeterinarian_Returns403`, `GetAuditLogs_AsPetOwner_Returns403`)
+- Full appointment lifecycle integration test passes — PASS (`AppointmentLifecycleTests.FullLifecycle_ScheduledToClosedThroughAllSteps_Succeeds`)
+- Soft-delete integration test: owner/pet not in list; appointment history preserved — PASS (all 6 `SoftDeleteTests` tests)
+- `dotnet test` (all tests) exits 0 — PASS (240/240)
+- State machine 403/422 from TASK.md § 5 — PASS (invalid skip 422, Paid-with-balance 422, non-Admin rollback 403, cancel-from-InProgress 422)
 
 ---
 
