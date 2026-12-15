@@ -19,7 +19,7 @@
 | 11 | Pet API (CRUD with soft-delete) | completed |
 | 12 | Appointment CRUD API | completed |
 | 13 | Appointment state transition API and audit log | completed |
-| 14 | Medical Record and Prescription API | pending |
+| 14 | Medical Record and Prescription API | completed |
 | 15 | Medication/Inventory API | pending |
 | 16 | AuditLog read API and integration test suite | pending |
 
@@ -331,6 +331,42 @@
 - Non-admin rollback returns 403 — PASS ([Authorize(Roles = "Admin")] on rollback endpoint; service also throws UnauthorizedAccessException for defense-in-depth; RollbackAsync_AsNonAdmin_ThrowsUnauthorizedAccessException)
 - After `AddLineItem`, `GET /appointments/{id}` shows updated `totalAmount` — PASS (AddLineItemAsync_ValidRequest_AddsLineItemAndUpdatesTotal verifies TotalAmount after add)
 - AuditLog table has one new row per transition call — PASS (TransitionAsync_ValidTransition_CallsAuditLogServiceOnce, RollbackAsync_ValidRollback_CallsAuditLogServiceOnce, AddLineItemAsync_ValidRequest_CallsAuditLogServiceOnce, DeleteLineItemAsync_ValidRequest_CallsAuditLogServiceOnce)
+
+---
+
+## 2026-12-14 — Increment 14 completed
+
+**Files created:**
+- `src/Application/MedicalRecords/IMedicalRecordRepository.cs` — repository interface extending `IRepository<MedicalRecord>`; adds `GetByAppointmentIdAsync` and `GetByPetIdAsync` custom queries
+- `src/Application/MedicalRecords/IMedicalRecordService.cs` — service interface with `CreateAsync`, `GetByAppointmentIdAsync`, `UpdateAsync`, `GetByPetIdAsync`; XML docs map exceptions to HTTP codes
+- `src/Application/MedicalRecords/MedicalRecordService.cs` — implementation; guards against Closed appointments (→ 422) and duplicate record creation (→ 422); partial update semantics in `UpdateAsync`
+- `src/Application/MedicalRecords/Dtos/CreateMedicalRecordRequest.cs` — DataAnnotations with MaxLength constraints
+- `src/Application/MedicalRecords/Dtos/UpdateMedicalRecordRequest.cs` — all fields nullable for partial updates
+- `src/Application/MedicalRecords/Dtos/MedicalRecordResponse.cs` — read model with all fields
+- `src/Application/Prescriptions/IPrescriptionRepository.cs` — repository interface extending `IRepository<Prescription>`; adds `GetByIdWithItemsAsync` and `GetByAppointmentIdWithItemsAsync`
+- `src/Application/Prescriptions/IPrescriptionService.cs` — service interface with `CreateAsync` and `GetByAppointmentIdAsync`
+- `src/Application/Prescriptions/PrescriptionService.cs` — implementation; derives PetId from appointment; creates PrescriptionItems from request; guards against Closed appointments
+- `src/Application/Prescriptions/Dtos/CreatePrescriptionRequest.cs` — includes Items list (minimum 1 item)
+- `src/Application/Prescriptions/Dtos/CreatePrescriptionItemRequest.cs` — DataAnnotations with Range(1, int.MaxValue) on DurationDays
+- `src/Application/Prescriptions/Dtos/PrescriptionResponse.cs` — read model with Items list
+- `src/Application/Prescriptions/Dtos/PrescriptionItemResponse.cs` — per-item read model
+- `src/Infrastructure/Persistence/Repositories/MedicalRecordRepository.cs` — EF implementation; `GetByPetIdAsync` queries through Appointments table so soft-deleted pet records are still returned
+- `src/Infrastructure/Persistence/Repositories/PrescriptionRepository.cs` — EF implementation with eager-load of Items
+- `src/API/Controllers/MedicalRecordController.cs` — route `/appointments/{appointmentId}/medical-record`; GET/POST (Admin,Vet,PetOwner/Admin,Vet); PUT (Admin,Vet); `GET ~/pets/{petId}/medical-history` (Admin,Vet,PetOwner)
+- `src/API/Controllers/PrescriptionController.cs` — route `/appointments/{appointmentId}/prescriptions`; GET (Admin,Vet,PetOwner); POST (Admin,Vet)
+- `tests/UnitTests/MedicalRecordServiceTests.cs` — 18 unit tests tagged `[Trait("Category", "Unit")]`
+
+**Modified:**
+- `Program.cs` — added usings for `MedicalRecords` and `Prescriptions` namespaces; registered `IMedicalRecordRepository→MedicalRecordRepository`, `IPrescriptionRepository→PrescriptionRepository`, `IMedicalRecordService→MedicalRecordService`, `IPrescriptionService→PrescriptionService`
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 180/180 passed (18 new + 162 existing), zero failures.
+
+**Acceptance criteria:**
+- Creating medical record for a `Closed` appointment returns 422 — PASS (`CreateAsync_ForClosedAppointment_ThrowsInvalidOperationException`; controller maps `InvalidOperationException` → `UnprocessableEntity`)
+- PetOwner can read own pet's medical records but cannot create/modify — PASS (`[Authorize(Roles = "Admin,Veterinarian,PetOwner")]` on GET; `[Authorize(Roles = "Admin,Veterinarian")]` on POST/PUT)
+- `GET /pets/{petId}/medical-history` returns records even if the pet is soft-deleted — PASS (`MedicalRecordRepository.GetByPetIdAsync` queries through Appointments only; Pet entity soft-delete filter has no effect)
 
 ---
 

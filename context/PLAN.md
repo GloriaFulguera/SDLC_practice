@@ -834,7 +834,7 @@ Action = "AmountChange", OldValue = old total string, NewValue = new total strin
 
 ### Increment 14 — Medical Record and Prescription API
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 13
 - **Estimated size:** M
 
