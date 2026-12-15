@@ -20,7 +20,7 @@
 | 12 | Appointment CRUD API | completed |
 | 13 | Appointment state transition API and audit log | completed |
 | 14 | Medical Record and Prescription API | completed |
-| 15 | Medication/Inventory API | pending |
+| 15 | Medication/Inventory API | completed |
 | 16 | AuditLog read API and integration test suite | pending |
 
 ---
@@ -367,6 +367,32 @@
 - Creating medical record for a `Closed` appointment returns 422 — PASS (`CreateAsync_ForClosedAppointment_ThrowsInvalidOperationException`; controller maps `InvalidOperationException` → `UnprocessableEntity`)
 - PetOwner can read own pet's medical records but cannot create/modify — PASS (`[Authorize(Roles = "Admin,Veterinarian,PetOwner")]` on GET; `[Authorize(Roles = "Admin,Veterinarian")]` on POST/PUT)
 - `GET /pets/{petId}/medical-history` returns records even if the pet is soft-deleted — PASS (`MedicalRecordRepository.GetByPetIdAsync` queries through Appointments only; Pet entity soft-delete filter has no effect)
+
+---
+
+## 2026-12-14 — Increment 15 completed
+
+**Files created:**
+- `src/Application/Inventory/Dtos/CreateMedicationRequest.cs` — sealed class with DataAnnotations: Name (MaxLength 200, required), Description (MaxLength 1000), Unit (MaxLength 50, required), CurrentStock (Range >= 0), UnitPrice (Range >= 0)
+- `src/Application/Inventory/Dtos/UpdateMedicationRequest.cs` — sealed class; all fields optional (nullable), enables partial updates including IsActive toggle
+- `src/Application/Inventory/Dtos/MedicationResponse.cs` — sealed class: Id, Name, Description, Unit, CurrentStock, UnitPrice, IsActive, CreatedAt, UpdatedAt
+- `src/Application/Inventory/Dtos/AdjustStockRequest.cs` — sealed class with Adjustment (int); positive adds stock, negative removes stock; stock cannot go below zero
+- `src/Application/Inventory/IMedicationService.cs` — interface with CreateAsync (throws InvalidOperationException → 409 on duplicate name), GetByIdAsync, GetAllAsync (active only), UpdateAsync (partial update with name uniqueness guard), DeleteAsync (physical delete), AdjustStockAsync (guard: stock cannot go below zero → 422)
+- `src/Application/Inventory/MedicationService.cs` — implementation: delegates to IMedicationRepository; GetAllAsync calls GetAllActiveAsync; CreateAsync/UpdateAsync check name uniqueness via FindByNameAsync; AdjustStockAsync guards against negative stock
+- `src/API/Controllers/MedicationController.cs` — [Authorize] on class; GET /medications and GET /medications/{id} → all authenticated; POST, PUT, DELETE, PATCH /medications/{id}/stock → Admin only; thin controller catches domain exceptions and maps to correct HTTP codes
+- `tests/UnitTests/MedicationServiceTests.cs` — 22 unit tests tagged `[Trait("Category", "Unit")]`: constructor guard, create success/persists/duplicate-name-409/no-persist-on-duplicate/null-guard, getbyid found/not-found, getall active-only/empty, update success/not-found/null-guard/conflicting-name, delete calls-repo/not-found, adjuststock positive/negative/exact-zero/below-zero-422/not-found/calls-update
+
+**Modified:**
+- `Program.cs` — added `builder.Services.AddScoped<IMedicationService, MedicationService>()`
+
+**Build result:** `dotnet build` exits 0, zero errors, zero warnings.
+
+**Test results:** `dotnet test --filter Category=Unit` → 202/202 passed (22 new + 180 existing), zero failures.
+
+**Acceptance criteria:**
+- Non-Admin `POST /medications` returns 403 — PASS (`[Authorize(Roles = "Admin")]` on POST endpoint)
+- Stock can be adjusted up and down — PASS (`AdjustStockAsync_WithPositiveAdjustment_IncreasesStock`, `AdjustStockAsync_WithNegativeAdjustment_DecreasesStock`)
+- Medication with `IsActive = false` does not appear in default `GET /medications` list — PASS (`GetAllAsync` calls `GetAllActiveAsync()` which filters `IsActive = true`; verified in `GetAllAsync_WithActiveMedications_ReturnsActiveOnly`)
 
 ---
 

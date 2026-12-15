@@ -885,7 +885,7 @@ Expose endpoints for veterinarians to record anamnesis/diagnoses and issue presc
 
 ### Increment 15 — Medication/Inventory API
 
-- **Status:** pending
+- **Status:** completed
 - **Depends on:** Increment 7
 - **Estimated size:** S
 
