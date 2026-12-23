@@ -35,12 +35,13 @@ public sealed class MedicalRecordService : IMedicalRecordService
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        if (request.VeterinarianId is null || request.VeterinarianId.Value == Guid.Empty)
+            throw new ArgumentException("VeterinarianId must be a non-empty GUID.", nameof(request));
+
         var appointment = await _appointmentRepository.GetByIdAsync(appointmentId, ct)
             ?? throw new KeyNotFoundException($"Appointment with Id '{appointmentId}' was not found.");
 
-        if (appointment.Status == AppointmentStatus.Closed)
-            throw new InvalidOperationException(
-                "Cannot create a medical record for a Closed appointment.");
+        ThrowIfClosed(appointment, "create");
 
         var existing = await _medicalRecordRepository.GetByAppointmentIdAsync(appointmentId, ct);
         if (existing is not null)
@@ -49,7 +50,7 @@ public sealed class MedicalRecordService : IMedicalRecordService
 
         var record = new MedicalRecord(
             appointmentId,
-            request.VeterinarianId,
+            request.VeterinarianId.Value,
             request.Anamnesis,
             request.Diagnosis,
             request.TreatmentPlan);
@@ -86,9 +87,7 @@ public sealed class MedicalRecordService : IMedicalRecordService
         var appointment = await _appointmentRepository.GetByIdAsync(appointmentId, ct)
             ?? throw new KeyNotFoundException($"Appointment with Id '{appointmentId}' was not found.");
 
-        if (appointment.Status == AppointmentStatus.Closed)
-            throw new InvalidOperationException(
-                "Cannot update a medical record for a Closed appointment.");
+        ThrowIfClosed(appointment, "update");
 
         var record = await _medicalRecordRepository.GetByAppointmentIdAsync(appointmentId, ct)
             ?? throw new KeyNotFoundException(
@@ -120,6 +119,19 @@ public sealed class MedicalRecordService : IMedicalRecordService
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Throws <see cref="InvalidOperationException"/> when the appointment is in
+    /// <see cref="AppointmentStatus.Closed"/> status, preventing any further writes.
+    /// </summary>
+    /// <param name="appointment">The appointment to check.</param>
+    /// <param name="verb">The action being attempted (e.g. "create", "update").</param>
+    private static void ThrowIfClosed(Appointment appointment, string verb)
+    {
+        if (appointment.Status == AppointmentStatus.Closed)
+            throw new InvalidOperationException(
+                $"Cannot {verb} a medical record for a Closed appointment.");
+    }
 
     private static MedicalRecordResponse MapToResponse(MedicalRecord record) => new()
     {

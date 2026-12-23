@@ -84,6 +84,10 @@ public sealed class MedicalRecordController : ControllerBase
                 new { appointmentId },
                 record);
         }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { error = ex.Message });

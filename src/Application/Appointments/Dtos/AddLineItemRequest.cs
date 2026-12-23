@@ -15,6 +15,7 @@ public sealed class AddLineItemRequest
 
     /// <summary>Whether this item is a service charge or a medication charge.</summary>
     [Required]
+    [EnumDataType(typeof(LineItemType), ErrorMessage = "Type must be a valid value (1 = Service, 2 = Medication).")]
     public LineItemType Type { get; init; }
 
     /// <summary>Price per unit. Must be non-negative.</summary>

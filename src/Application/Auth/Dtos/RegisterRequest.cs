@@ -26,5 +26,6 @@ public sealed class RegisterRequest
     public string Password { get; init; } = string.Empty;
 
     [Required]
+    [EnumDataType(typeof(Role), ErrorMessage = "Role must be a valid value (1 = Admin, 2 = Veterinarian, 3 = PetOwner).")]
     public Role Role { get; init; }
 }

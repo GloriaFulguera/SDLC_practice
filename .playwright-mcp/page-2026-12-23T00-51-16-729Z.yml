@@ -1,0 +1,329 @@
+- generic [ref=e3]:
+  - generic [ref=e44]:
+    - generic [ref=e45]: Select a definition
+    - combobox "Select a definition" [ref=e46]:
+      - option "Veterinary Clinic API v1" [selected]
+  - generic [ref=e49]:
+    - generic [ref=e53]:
+      - generic [ref=e54]:
+        - heading "Veterinary Clinic API v1 OAS 3.0" [level=2] [ref=e55]:
+          - text: Veterinary Clinic API
+          - generic [ref=e56]:
+            - generic [ref=e57]: v1
+            - generic [ref=e59]: OAS 3.0
+        - link "/swagger/v1/swagger.json" [ref=e61] [cursor=pointer]:
+          - /url: /swagger/v1/swagger.json
+      - paragraph [ref=e65]: RESTful API for veterinary clinic management.
+    - button "Authorize" [ref=e69] [cursor=pointer]
+    - generic [ref=e100]:
+      - generic [ref=e102]:
+        - heading "Appointment Collapse operation" [level=3] [ref=e103] [cursor=pointer]:
+          - generic [ref=e104]: Appointment
+          - button "Collapse operation" [expanded] [ref=e105]
+        - generic [ref=e109]:
+          - generic [ref=e112] [cursor=pointer]:
+            - button "GET /appointments" [ref=e113]:
+              - generic [ref=e114]: GET
+              - generic [ref=e115]: /appointments
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e934]
+            - button "get /appointments" [ref=e123]
+          - generic [ref=e128] [cursor=pointer]:
+            - button "POST /appointments" [ref=e129]:
+              - generic [ref=e130]: POST
+              - generic [ref=e131]: /appointments
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e937]
+            - button "post /appointments" [ref=e139]
+          - generic [ref=e144] [cursor=pointer]:
+            - 'button "GET /appointments/{id}" [ref=e145]':
+              - generic [ref=e146]: GET
+              - generic [ref=e147]: "/appointments/{id}"
+            - generic "Copy to clipboard" [ref=e940]
+            - button "authorization button locked" [ref=e942]
+            - 'button "get /appointments/{id}" [ref=e156]'
+          - generic [ref=e161] [cursor=pointer]:
+            - 'button "GET /pets/{petId}/appointments" [ref=e162]':
+              - generic [ref=e163]: GET
+              - generic [ref=e164]: "/pets/{petId}/appointments"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e945]
+            - 'button "get /pets/{petId}/appointments" [ref=e173]'
+          - generic [ref=e178] [cursor=pointer]:
+            - 'button "POST /appointments/{id}/transition" [ref=e179]':
+              - generic [ref=e180]: POST
+              - generic [ref=e181]: "/appointments/{id}/transition"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e948]
+            - 'button "post /appointments/{id}/transition" [ref=e190]'
+          - generic [ref=e195] [cursor=pointer]:
+            - 'button "POST /appointments/{id}/rollback" [ref=e196]':
+              - generic [ref=e197]: POST
+              - generic [ref=e198]: "/appointments/{id}/rollback"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e951]
+            - 'button "post /appointments/{id}/rollback" [ref=e207]'
+          - generic [ref=e212] [cursor=pointer]:
+            - 'button "POST /appointments/{id}/line-items" [ref=e213]':
+              - generic [ref=e214]: POST
+              - generic [ref=e215]: "/appointments/{id}/line-items"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e954]
+            - 'button "post /appointments/{id}/line-items" [ref=e224]'
+          - generic [ref=e229] [cursor=pointer]:
+            - 'button "DELETE /appointments/{id}/line-items/{itemId}" [ref=e230]':
+              - generic [ref=e231]: DELETE
+              - generic [ref=e232]: "/appointments/{id}/line-items/{itemId}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e957]
+            - 'button "delete /appointments/{id}/line-items/{itemId}" [ref=e241]'
+      - generic [ref=e245]:
+        - heading "AuditLog Collapse operation" [level=3] [ref=e246] [cursor=pointer]:
+          - generic [ref=e247]: AuditLog
+          - button "Collapse operation" [expanded] [ref=e248]
+        - generic [ref=e255] [cursor=pointer]:
+          - button "GET /audit-logs" [ref=e256]:
+            - generic [ref=e257]: GET
+            - generic [ref=e258]: /audit-logs
+          - generic "Copy to clipboard"
+          - button "authorization button locked" [ref=e960]
+          - button "get /audit-logs" [ref=e266]
+      - generic [ref=e270]:
+        - heading "Auth Collapse operation" [level=3] [ref=e271] [cursor=pointer]:
+          - generic [ref=e272]: Auth
+          - button "Collapse operation" [expanded] [ref=e273]
+        - generic [ref=e277]:
+          - generic [ref=e280] [cursor=pointer]:
+            - button "POST /auth/register" [ref=e281]:
+              - generic [ref=e282]: POST
+              - generic [ref=e283]: /auth/register
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e963]
+            - button "post /auth/register" [ref=e292]
+          - generic [ref=e297] [cursor=pointer]:
+            - button "POST /auth/login" [ref=e298]:
+              - generic [ref=e299]: POST
+              - generic [ref=e300]: /auth/login
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e966]
+            - button "post /auth/login" [ref=e309]
+      - generic [ref=e313]:
+        - heading "MedicalRecord Collapse operation" [level=3] [ref=e314] [cursor=pointer]:
+          - generic [ref=e315]: MedicalRecord
+          - button "Collapse operation" [expanded] [ref=e316]
+        - generic [ref=e320]:
+          - generic [ref=e323] [cursor=pointer]:
+            - 'button "GET /appointments/{appointmentId}/medical-record" [ref=e324]':
+              - generic [ref=e325]: GET
+              - generic [ref=e326]: "/appointments/{appointmentId}/medical-record"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e969]
+            - 'button "get /appointments/{appointmentId}/medical-record" [ref=e335]'
+          - generic [ref=e340] [cursor=pointer]:
+            - 'button "POST /appointments/{appointmentId}/medical-record" [ref=e341]':
+              - generic [ref=e342]: POST
+              - generic [ref=e343]: "/appointments/{appointmentId}/medical-record"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e972]
+            - 'button "post /appointments/{appointmentId}/medical-record" [ref=e352]'
+          - generic [ref=e357] [cursor=pointer]:
+            - 'button "PUT /appointments/{appointmentId}/medical-record" [ref=e358]':
+              - generic [ref=e359]: PUT
+              - generic [ref=e360]: "/appointments/{appointmentId}/medical-record"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e975]
+            - 'button "put /appointments/{appointmentId}/medical-record" [ref=e369]'
+          - generic [ref=e374] [cursor=pointer]:
+            - 'button "GET /pets/{petId}/medical-history" [ref=e375]':
+              - generic [ref=e376]: GET
+              - generic [ref=e377]: "/pets/{petId}/medical-history"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e978]
+            - 'button "get /pets/{petId}/medical-history" [ref=e386]'
+      - generic [ref=e390]:
+        - heading "Medication Collapse operation" [level=3] [ref=e391] [cursor=pointer]:
+          - generic [ref=e392]: Medication
+          - button "Collapse operation" [expanded] [ref=e393]
+        - generic [ref=e397]:
+          - generic [ref=e400] [cursor=pointer]:
+            - button "GET /medications" [ref=e401]:
+              - generic [ref=e402]: GET
+              - generic [ref=e403]: /medications
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e981]
+            - button "get /medications" [ref=e411]
+          - generic [ref=e416] [cursor=pointer]:
+            - button "POST /medications" [ref=e417]:
+              - generic [ref=e418]: POST
+              - generic [ref=e419]: /medications
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e984]
+            - button "post /medications" [ref=e427]
+          - generic [ref=e432] [cursor=pointer]:
+            - 'button "GET /medications/{id}" [ref=e433]':
+              - generic [ref=e434]: GET
+              - generic [ref=e435]: "/medications/{id}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e987]
+            - 'button "get /medications/{id}" [ref=e444]'
+          - generic [ref=e449] [cursor=pointer]:
+            - 'button "PUT /medications/{id}" [ref=e450]':
+              - generic [ref=e451]: PUT
+              - generic [ref=e452]: "/medications/{id}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e990]
+            - 'button "put /medications/{id}" [ref=e461]'
+          - generic [ref=e466] [cursor=pointer]:
+            - 'button "DELETE /medications/{id}" [ref=e467]':
+              - generic [ref=e468]: DELETE
+              - generic [ref=e469]: "/medications/{id}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e993]
+            - 'button "delete /medications/{id}" [ref=e478]'
+          - generic [ref=e483] [cursor=pointer]:
+            - 'button "PATCH /medications/{id}/stock" [ref=e484]':
+              - generic [ref=e485]: PATCH
+              - generic [ref=e486]: "/medications/{id}/stock"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e996]
+            - 'button "patch /medications/{id}/stock" [ref=e495]'
+      - generic [ref=e499]:
+        - heading "Owner Collapse operation" [level=3] [ref=e500] [cursor=pointer]:
+          - generic [ref=e501]: Owner
+          - button "Collapse operation" [expanded] [ref=e502]
+        - generic [ref=e506]:
+          - generic [ref=e509] [cursor=pointer]:
+            - button "GET /owners" [ref=e510]:
+              - generic [ref=e511]: GET
+              - generic [ref=e512]: /owners
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e999]
+            - button "get /owners" [ref=e520]
+          - generic [ref=e525] [cursor=pointer]:
+            - button "POST /owners" [ref=e526]:
+              - generic [ref=e527]: POST
+              - generic [ref=e528]: /owners
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1002]
+            - button "post /owners" [ref=e536]
+          - generic [ref=e541] [cursor=pointer]:
+            - 'button "GET /owners/{id}" [ref=e542]':
+              - generic [ref=e543]: GET
+              - generic [ref=e544]: "/owners/{id}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1005]
+            - 'button "get /owners/{id}" [ref=e553]'
+          - generic [ref=e558] [cursor=pointer]:
+            - 'button "PUT /owners/{id}" [ref=e559]':
+              - generic [ref=e560]: PUT
+              - generic [ref=e561]: "/owners/{id}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1008]
+            - 'button "put /owners/{id}" [ref=e570]'
+          - generic [ref=e575] [cursor=pointer]:
+            - 'button "DELETE /owners/{id}" [ref=e576]':
+              - generic [ref=e577]: DELETE
+              - generic [ref=e578]: "/owners/{id}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1011]
+            - 'button "delete /owners/{id}" [ref=e587]'
+      - generic [ref=e591]:
+        - heading "Pet Collapse operation" [level=3] [ref=e592] [cursor=pointer]:
+          - generic [ref=e593]: Pet
+          - button "Collapse operation" [expanded] [ref=e594]
+        - generic [ref=e598]:
+          - generic [ref=e601] [cursor=pointer]:
+            - button "GET /pets" [ref=e602]:
+              - generic [ref=e603]: GET
+              - generic [ref=e604]: /pets
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1014]
+            - button "get /pets" [ref=e612]
+          - generic [ref=e617] [cursor=pointer]:
+            - 'button "GET /pets/{id}" [ref=e618]':
+              - generic [ref=e619]: GET
+              - generic [ref=e620]: "/pets/{id}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1017]
+            - 'button "get /pets/{id}" [ref=e629]'
+          - generic [ref=e634] [cursor=pointer]:
+            - 'button "PUT /pets/{id}" [ref=e635]':
+              - generic [ref=e636]: PUT
+              - generic [ref=e637]: "/pets/{id}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1020]
+            - 'button "put /pets/{id}" [ref=e646]'
+          - generic [ref=e651] [cursor=pointer]:
+            - 'button "DELETE /pets/{id}" [ref=e652]':
+              - generic [ref=e653]: DELETE
+              - generic [ref=e654]: "/pets/{id}"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1023]
+            - 'button "delete /pets/{id}" [ref=e663]'
+          - generic [ref=e668] [cursor=pointer]:
+            - 'button "GET /owners/{ownerId}/pets" [ref=e669]':
+              - generic [ref=e670]: GET
+              - generic [ref=e671]: "/owners/{ownerId}/pets"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1026]
+            - 'button "get /owners/{ownerId}/pets" [ref=e680]'
+          - generic [ref=e685] [cursor=pointer]:
+            - 'button "POST /owners/{ownerId}/pets" [ref=e686]':
+              - generic [ref=e687]: POST
+              - generic [ref=e688]: "/owners/{ownerId}/pets"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1029]
+            - 'button "post /owners/{ownerId}/pets" [ref=e697]'
+      - generic [ref=e701]:
+        - heading "Prescription Collapse operation" [level=3] [ref=e702] [cursor=pointer]:
+          - generic [ref=e703]: Prescription
+          - button "Collapse operation" [expanded] [ref=e704]
+        - generic [ref=e708]:
+          - generic [ref=e711] [cursor=pointer]:
+            - 'button "GET /appointments/{appointmentId}/prescriptions" [ref=e712]':
+              - generic [ref=e713]: GET
+              - generic [ref=e714]: "/appointments/{appointmentId}/prescriptions"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1032]
+            - 'button "get /appointments/{appointmentId}/prescriptions" [ref=e723]'
+          - generic [ref=e728] [cursor=pointer]:
+            - 'button "POST /appointments/{appointmentId}/prescriptions" [ref=e729]':
+              - generic [ref=e730]: POST
+              - generic [ref=e731]: "/appointments/{appointmentId}/prescriptions"
+            - generic "Copy to clipboard"
+            - button "authorization button locked" [ref=e1035]
+            - 'button "post /appointments/{appointmentId}/prescriptions" [ref=e740]'
+    - generic [ref=e745]:
+      - heading [level=4] [ref=e746] [cursor=pointer]:
+        - button "Schemas" [expanded] [ref=e747]
+      - generic [ref=e751]:
+        - button "AddLineItemRequest" [ref=e754] [cursor=pointer]
+        - button "AdjustStockRequest" [ref=e760] [cursor=pointer]
+        - button "AppointmentResponse" [ref=e766] [cursor=pointer]
+        - button "AppointmentStatus" [ref=e772] [cursor=pointer]
+        - button "AuditLogResponse" [ref=e778] [cursor=pointer]
+        - button "AuthResponse" [ref=e784] [cursor=pointer]
+        - button "CreateAppointmentRequest" [ref=e790] [cursor=pointer]
+        - button "CreateMedicalRecordRequest" [ref=e796] [cursor=pointer]
+        - button "CreateMedicationRequest" [ref=e802] [cursor=pointer]
+        - button "CreateOwnerRequest" [ref=e808] [cursor=pointer]
+        - button "CreatePetRequest" [ref=e814] [cursor=pointer]
+        - button "CreatePrescriptionItemRequest" [ref=e820] [cursor=pointer]
+        - button "CreatePrescriptionRequest" [ref=e826] [cursor=pointer]
+        - button "LineItemResponse" [ref=e832] [cursor=pointer]
+        - button "LineItemType" [ref=e838] [cursor=pointer]
+        - button "LoginRequest" [ref=e844] [cursor=pointer]
+        - button "MedicalRecordResponse" [ref=e850] [cursor=pointer]
+        - button "MedicationResponse" [ref=e856] [cursor=pointer]
+        - button "OwnerResponse" [ref=e862] [cursor=pointer]
+        - button "PetResponse" [ref=e868] [cursor=pointer]
+        - button "PrescriptionItemResponse" [ref=e874] [cursor=pointer]
+        - button "PrescriptionResponse" [ref=e880] [cursor=pointer]
+        - button "ProblemDetails" [ref=e886] [cursor=pointer]
+        - button "RegisterRequest" [ref=e892] [cursor=pointer]
+        - button "Role" [ref=e898] [cursor=pointer]
+        - button "TransitionRequest" [ref=e904] [cursor=pointer]
+        - button "UpdateMedicalRecordRequest" [ref=e910] [cursor=pointer]
+        - button "UpdateMedicationRequest" [ref=e916] [cursor=pointer]
+        - button "UpdateOwnerRequest" [ref=e922] [cursor=pointer]
+        - button "UpdatePetRequest" [ref=e928] [cursor=pointer]

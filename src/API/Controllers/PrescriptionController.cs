@@ -76,6 +76,10 @@ public sealed class PrescriptionController : ControllerBase
                 new { appointmentId },
                 prescription);
         }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { error = ex.Message });

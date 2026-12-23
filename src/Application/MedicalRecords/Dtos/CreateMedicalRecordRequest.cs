@@ -9,7 +9,7 @@ public sealed class CreateMedicalRecordRequest
 {
     /// <summary>Identifier of the veterinarian recording this entry.</summary>
     [Required]
-    public Guid VeterinarianId { get; init; }
+    public Guid? VeterinarianId { get; init; }
 
     /// <summary>Patient history and reason for the visit. Must not be empty.</summary>
     [Required]

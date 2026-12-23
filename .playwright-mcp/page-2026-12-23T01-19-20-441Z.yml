@@ -1,0 +1,6 @@
+- generic [ref=f2e3]:
+  - generic [ref=f2e44]:
+    - generic [ref=f2e45]: Select a definition
+    - combobox "Select a definition" [disabled] [ref=f2e46]:
+      - option "Veterinary Clinic API v1" [selected]
+  - generic [ref=f2e47]: loading

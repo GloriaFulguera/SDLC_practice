@@ -35,6 +35,9 @@ public sealed class PrescriptionService : IPrescriptionService
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        if (request.VeterinarianId is null || request.VeterinarianId.Value == Guid.Empty)
+            throw new ArgumentException("VeterinarianId must be a non-empty GUID.", nameof(request));
+
         var appointment = await _appointmentRepository.GetByIdAsync(appointmentId, ct)
             ?? throw new KeyNotFoundException($"Appointment with Id '{appointmentId}' was not found.");
 
@@ -45,7 +48,7 @@ public sealed class PrescriptionService : IPrescriptionService
         var prescription = new Prescription(
             appointmentId,
             appointment.PetId,
-            request.VeterinarianId,
+            request.VeterinarianId.Value,
             request.Notes);
 
         foreach (var itemRequest in request.Items)

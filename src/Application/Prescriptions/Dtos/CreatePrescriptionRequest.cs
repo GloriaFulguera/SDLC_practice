@@ -11,7 +11,7 @@ public sealed class CreatePrescriptionRequest
 {
     /// <summary>Identifier of the veterinarian issuing the prescription.</summary>
     [Required]
-    public Guid VeterinarianId { get; init; }
+    public Guid? VeterinarianId { get; init; }
 
     /// <summary>Optional free-text clinical notes or special instructions.</summary>
     [MaxLength(2000)]

@@ -249,6 +249,40 @@ public class MedicalRecordServiceTests
             () => sut.CreateAsync(Guid.NewGuid(), null!));
     }
 
+    // ── BUG-001 regression ────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task CreateAsync_EmptyVeterinarianId_ThrowsArgumentException()
+    {
+        var sut = CreateSut();
+        var request = new CreateMedicalRecordRequest
+        {
+            VeterinarianId = Guid.Empty,
+            Anamnesis = "History",
+            Diagnosis = "Diagnosis",
+            TreatmentPlan = "Treatment"
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => sut.CreateAsync(Guid.NewGuid(), request));
+    }
+
+    [Fact]
+    public async Task CreateAsync_NullVeterinarianId_ThrowsArgumentException()
+    {
+        var sut = CreateSut();
+        var request = new CreateMedicalRecordRequest
+        {
+            VeterinarianId = null,
+            Anamnesis = "History",
+            Diagnosis = "Diagnosis",
+            TreatmentPlan = "Treatment"
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => sut.CreateAsync(Guid.NewGuid(), request));
+    }
+
     // ── GetByAppointmentIdAsync ───────────────────────────────────────────────
 
     [Fact]
@@ -376,6 +410,103 @@ public class MedicalRecordServiceTests
 
         await Assert.ThrowsAsync<ArgumentNullException>(
             () => sut.UpdateAsync(Guid.NewGuid(), null!));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_AllFieldsNull_KeepsExistingValues()
+    {
+        var medicalRecordRepo = new Mock<IMedicalRecordRepository>();
+        var appointmentRepo = new Mock<IAppointmentRepository>();
+        var appointment = CreateAppointment();
+        var appointmentId = appointment.Id;
+        var record = CreateRecord(appointmentId);
+
+        appointmentRepo
+            .Setup(r => r.GetByIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(appointment);
+        medicalRecordRepo
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(record);
+        medicalRecordRepo
+            .Setup(r => r.UpdateAsync(It.IsAny<MedicalRecord>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var sut = CreateSut(medicalRecordRepo, appointmentRepo);
+        var request = new UpdateMedicalRecordRequest
+        {
+            Anamnesis = null,
+            Diagnosis = null,
+            TreatmentPlan = null
+        };
+
+        var result = await sut.UpdateAsync(appointmentId, request);
+
+        Assert.Equal("Patient history", result.Anamnesis);
+        Assert.Equal("Diagnosis result", result.Diagnosis);
+        Assert.Equal("Treatment plan A", result.TreatmentPlan);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhitespaceOnlyFields_KeepsExistingValues()
+    {
+        var medicalRecordRepo = new Mock<IMedicalRecordRepository>();
+        var appointmentRepo = new Mock<IAppointmentRepository>();
+        var appointment = CreateAppointment();
+        var appointmentId = appointment.Id;
+        var record = CreateRecord(appointmentId);
+
+        appointmentRepo
+            .Setup(r => r.GetByIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(appointment);
+        medicalRecordRepo
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(record);
+        medicalRecordRepo
+            .Setup(r => r.UpdateAsync(It.IsAny<MedicalRecord>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var sut = CreateSut(medicalRecordRepo, appointmentRepo);
+        var request = new UpdateMedicalRecordRequest
+        {
+            Anamnesis = "   ",
+            Diagnosis = "\t",
+            TreatmentPlan = "  "
+        };
+
+        var result = await sut.UpdateAsync(appointmentId, request);
+
+        Assert.Equal("Patient history", result.Anamnesis);
+        Assert.Equal("Diagnosis result", result.Diagnosis);
+        Assert.Equal("Treatment plan A", result.TreatmentPlan);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ValidRequest_PersistsChanges()
+    {
+        var medicalRecordRepo = new Mock<IMedicalRecordRepository>();
+        var appointmentRepo = new Mock<IAppointmentRepository>();
+        var appointment = CreateAppointment();
+        var appointmentId = appointment.Id;
+        var record = CreateRecord(appointmentId);
+
+        appointmentRepo
+            .Setup(r => r.GetByIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(appointment);
+        medicalRecordRepo
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(record);
+        medicalRecordRepo
+            .Setup(r => r.UpdateAsync(It.IsAny<MedicalRecord>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var sut = CreateSut(medicalRecordRepo, appointmentRepo);
+        var request = new UpdateMedicalRecordRequest { Diagnosis = "New diagnosis" };
+
+        await sut.UpdateAsync(appointmentId, request);
+
+        medicalRecordRepo.Verify(
+            r => r.UpdateAsync(It.IsAny<MedicalRecord>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     // ── GetByPetIdAsync ───────────────────────────────────────────────────────
